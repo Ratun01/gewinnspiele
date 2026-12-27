@@ -66,3 +66,5 @@ input,textarea,.wahl button{border-color:#ffffff2e;background:#0c0e12}input,text
 @media(max-width:699px){.bar #liste{border-right:1px solid #000}}
 @media(min-width:700px){#liste{border-right-color:#000;box-shadow:1px 0 0 #ffffff14}.it.on{border-color:#2bb3ffb3;background:linear-gradient(180deg,#26404f,#213845)}#status{width:297px}.mitte #status{left:calc(11px + env(safe-area-inset-left));width:calc(50vw - 23px)}}
 @media(horizontal-viewport-segments:2){#status,.mitte #status{left:calc(11px + env(safe-area-inset-left));width:calc(env(viewport-segment-width 0 0,50vw) - env(safe-area-inset-left) - 23px)}}
+/* Paketnummer: Tippfläche 44 px hoch, ohne die Zeile höher zu machen */
+.nr{color:#8fd8ff;text-decoration:underline;text-underline-offset:3px;text-align:right;overflow-wrap:anywhere;padding:12px 0 12px 24px;margin:-12px 0}

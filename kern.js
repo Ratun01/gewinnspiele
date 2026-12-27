@@ -24,3 +24,9 @@ function schritt(g,name,nr=1){const tag=heute();g=structuredClone(g);let s=sicht
  if(s[name]&&i)s=Object.fromEntries(Object.entries(s).filter(([k])=>SCHRITTE.indexOf(k)<i));else for(const k of SCHRITTE.slice(0,i+1))s[k]??=tag;
  if(g.versand_art!=='selbst'){if(s['Bestätigt']&&!vorher&&!g.zurueck)g.zurueck=s['Bestätigt'];else if(vorher&&!s['Bestätigt']&&!andere&&g.zurueck===vorher)g.zurueck=''}
  if(nr===1)g.schritte=s;else g.weitere={...g.weitere,[nr]:{...g.weitere?.[nr],schritte:s}};return g}
+// Versanddienst am Aufbau der Nummer erkennen; mehrdeutige Nummern (z. B. 14 Stellen: DPD oder Hermes) landen in der Websuche
+const verfolgen=n=>{const s=(n||'').replace(/[\s.]/g,'').toUpperCase(),q=encodeURIComponent(s);if(!s)return'';
+ if(/^1Z[0-9A-Z]{16}$/.test(s))return'https://www.ups.com/track?loc=de_DE&tracknum='+q;
+ if(/^\d{10}$/.test(s))return'https://www.dhl.com/de-de/home/tracking/tracking-express.html?submit=1&tracking-id='+q;
+ if(/^(\d{12}|00\d{18}|JJD\w+)$/.test(s))return'https://www.dhl.de/de/privatkunden/pakete-empfangen/verfolgen.html?piececode='+q;
+ return'https://www.google.com/search?q='+encodeURIComponent('Sendungsverfolgung '+s)};
