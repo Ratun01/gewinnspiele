@@ -51,6 +51,5 @@ function los(){$('#msg').hidden=true;document.body.classList.remove('start');$('
 $('#neuladen').onclick=lade;$('#such').oninput=liste;$('#abmelden').onclick=async()=>{if(!confirm('Zugang von diesem Gerät entfernen? Deine Daten bleiben erhalten.'))return;await lager('readwrite',s=>s.clear());location.reload()};
 // Safari meldet das halbe Zuklappen nicht, deshalb teilt ein Knopf die Ansicht am Knick
 const teile=an=>{document.body.classList.toggle('mitte',an);$('#teilen').setAttribute('aria-pressed',an);try{localStorage.mitte=an?'1':''}catch{}};$('#teilen').onclick=()=>teile(!document.body.classList.contains('mitte'));try{teile(!!localStorage.mitte)}catch{}
-const messe=()=>{const c=getComputedStyle($('#rand'));$('#anzeige').textContent=`Anzeige ${innerWidth} × ${innerHeight}, Ränder ${[c.paddingTop,c.paddingRight,c.paddingBottom,c.paddingLeft].map(x=>parseInt(x)).join(' / ')}`};addEventListener('resize',messe);messe();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Z)lade()});
 lager('readonly',s=>s.get('zugang')).then(z=>{if(z){Z=z;los()}else einrichten()},()=>einrichten());
