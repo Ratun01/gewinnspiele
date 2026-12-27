@@ -12,7 +12,8 @@ class Github{constructor(token){this.token=token}
   if(r.status===401)throw new Fehler('zugang','Der GitHub-Schlüssel ist abgelaufen oder ungültig.');if(r.status===404)throw new Fehler('fehlt','Nicht gefunden. Hat der Schlüssel Zugriff auf den Datenspeicher?');
   if(r.status===409||r.status===422)throw new Fehler('konflikt','Der Eintrag wurde inzwischen geändert.');if(r.status===403||r.status===429)throw new Fehler('zugang','GitHub lehnt den Zugriff ab. Der Schlüssel braucht Lese- und Schreibrechte, oder es waren zu viele Anfragen.');if(!r.ok)throw new Fehler('server','GitHub meldet Fehler '+r.status+'.');return r.json()}
  async lies(pfad){const j=await this.ruf(pfad);return{sha:j.sha,text:D.decode(vonB64(j.content))}}
- async schreib(pfad,text,sha){return(await this.ruf(pfad,{method:'PUT',body:JSON.stringify({message:'Aktualisierung',content:zuB64(T.encode(text)),sha})})).content.sha}}
+ async schreib(pfad,text,sha){return(await this.ruf(pfad,{method:'PUT',body:JSON.stringify({message:'Aktualisierung',content:zuB64(T.encode(text)),sha})})).content.sha}
+ async loesch(pfad,sha){await this.ruf(pfad,{method:'DELETE',body:JSON.stringify({message:'Aktualisierung',sha})})}}
 const heute=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')};
 // Gleiche Regeln wie Api.schritt in Gewinnspiel-Archiv/app.py
 function schritt(g,name,tag=heute()){g=structuredClone(g);let s=g.schritte||{};const i=SCHRITTE.indexOf(name),vorher=s['Bestätigt'];
