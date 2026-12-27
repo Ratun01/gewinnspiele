@@ -1,7 +1,10 @@
-:root{color-scheme:dark}*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
-html,body{height:100%}body{background:#0e1319;color:#e9eef4;font:16px/1.4 -apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);-webkit-text-size-adjust:100%}
+:root{color-scheme:dark;--r:env(safe-area-inset-right,0px)}*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+html,body{height:100%}body{background:#0e1319;color:#e9eef4;font:16px/1.4 -apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) 0 0 env(safe-area-inset-left);-webkit-text-size-adjust:100%}
 button,input,textarea{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer;touch-action:manipulation}:focus-visible{outline:2px solid #ffcd6e;outline-offset:2px}
-#app{flex:1;min-height:0;display:flex}section{flex:1;min-width:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 16px 24px;display:flex;flex-direction:column;gap:12px}section>*{flex:none}
+#app{flex:1;min-height:0;display:flex}section{flex:1;min-width:0;display:flex;flex-direction:column}
+/* iPhone Duo: Uhrzeit und Akku stehen rechts oben in einer 84 px breiten Leiste. Nur der feste Kopf weicht ihr aus, alles darunter nutzt die volle Breite */
+.oben,.rest{display:flex;flex-direction:column;gap:12px}.oben>*,.rest>*{flex:none}.oben{flex:none;padding:8px calc(16px + var(--r)) 12px 16px;min-height:min(178px,calc(var(--r)*2.2))}.rest{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px 24px}
+#anzeige{text-align:center;font-size:12px}#rand{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#teilen{display:none}#teilen[aria-pressed=true]{background:#2bb3ff;color:#04131e}
 header{display:flex;align-items:center;gap:12px;min-height:48px}header h1,header h2{flex:1;min-width:0;overflow-wrap:anywhere}h1{font-size:29px;line-height:1.15}h2{font-size:22px;line-height:1.2}h3{font-size:16.5px;margin-bottom:6px}
 .rund{width:44px;height:44px;border-radius:50%;background:#1b2735;color:#6fcbff;font-size:24px;line-height:1;flex:none}.link{color:#6fcbff;font-weight:600;min-height:44px}#abmelden{color:#9badbe;font-weight:400;font-size:14.5px;margin-top:auto}
 input,textarea{width:100%;min-height:46px;border-radius:12px;background:#0a0e13;border:1px solid #33424f;padding:10px 13px;font-size:16px;margin-top:4px}textarea{min-height:110px}#such{background:#18222d;border-color:#18222d;margin:0}::placeholder{color:#8494a5}label{display:block;font-size:14px;color:#b3bfcb}
@@ -17,4 +20,7 @@ input,textarea{width:100%;min-height:46px;border-radius:12px;background:#0a0e13;
 #start{display:none}body.start #start{display:flex;flex:1;overflow-y:auto;flex-direction:column;gap:14px;width:100%;max-width:520px;margin:0 auto;padding:28px 20px}#start .btn{flex:none}#detail>.leer{margin:auto;color:#9badbe}
 /* schmal: eine Seite, breit (aufgeklappt): zwei nebeneinander. Nur CSS, damit beim Auf- und Zuklappen nichts neu aufgebaut wird */
 @media(max-width:699px){body:not(.zeigt) #detail,body:not(.zeigt) #form,body.zeigt #liste{display:none}}
-@media(min-width:700px){#liste{flex:0 0 320px;border-right:1px solid #212c38}.zurueck{display:none}.it.on{border-color:#2bb3ff;background:#1b2735}}
+@media(max-height:480px){section{overflow-y:auto}.rest{flex:none;overflow:visible}}
+@media(min-width:700px){#liste .oben{padding-right:16px;min-height:0}.oben{min-height:min(112px,calc(var(--r)*1.4))}#teilen{display:block}#liste header{gap:8px}#liste h1{font-size:25px;overflow-wrap:normal}.mitte #liste{flex-basis:50vw}#liste{flex:0 0 320px;border-right:1px solid #212c38}.zurueck{display:none}.it.on{border-color:#2bb3ff;background:#1b2735}}
+/* Meldet der Browser den Knick selbst (halb zugeklappt), teilt sich die Ansicht automatisch links und rechts davon */
+@media(horizontal-viewport-segments:2){#liste,.mitte #liste{flex-basis:env(viewport-segment-width 0 0,50vw);margin-right:calc(env(viewport-segment-left 1 0,50vw) - env(viewport-segment-right 0 0,50vw))}#teilen{display:none}}
