@@ -11,7 +11,7 @@ async function lade(){if(laeuft)return;laeuft=true;$('#neuladen').disabled=true;
   const nr=Lnr;let l=[];const wartend=labels();wartend.catch(()=>{});try{l=await gh.ruf('daten')}catch(e){if(e.art!=='fehlt')throw e}
   const neu=new Map();await Promise.all(l.filter(f=>/^[\w-]+\.enc$/.test(f.name)).map(async f=>{const id=f.name.slice(0,-4),a=G.get(id);neu.set(id,a?.sha===f.sha?a:await hole(id))}));
   try{PC=await auf(Z.key,'pc.enc',(await gh.lies('pc.enc')).text)}catch(e){if(e.art!=='fehlt')throw e;PC={}}
-  const w=await wartend;if(nr===Lnr)L=w;G=neu;liste();if($('#form').hidden)detail();stand()}catch(e){status('Stand nicht aktuell','wart');fehler(e)}finally{laeuft=false;$('#neuladen').disabled=false}}
+  const w=await wartend;if(nr===Lnr)L=w;G=neu;liste();if($('#form').hidden)detail();stand();$('#abmelden').hidden=true}catch(e){status('Stand nicht aktuell','wart');if(e.art==='zugang')$('#abmelden').hidden=false;fehler(e)}finally{laeuft=false;$('#neuladen').disabled=false}}
 function fehler(e){msg(e instanceof Fehler?e.message:e.name==='OperationError'?'Die Daten lassen sich mit diesem Passwort nicht öffnen.':'Unerwarteter Fehler: '+e.message,true)}
 function status(t,k=''){const s=$('#status');s.textContent=t;s.className=k}
 function stand(){const off=[...G].filter(([id,x])=>PC[id]!==x.sha).length+L.size;off?status('Gespeichert, dein PC holt es noch ab','wart'):status('Handy und PC sind auf demselben Stand','gut')}
@@ -78,7 +78,7 @@ function einrichten(){document.body.classList.add('start');$('#app').hidden=true
   try{const h=new Github(t.value.trim()),kopf=JSON.parse((await h.lies('kopf.json')).text),key=await schluessel(p.value,kopf);await auf(key,'kopf.json',JSON.stringify(kopf.probe));Z={token:t.value.trim(),key};await lager('readwrite',s=>s.put(Z,'zugang'));navigator.storage?.persist?.();t.value=p.value='';los()}catch(e){e.name==='OperationError'?msg('Das Passwort stimmt nicht.',true):fehler(e)}k.disabled=false;k.textContent='Verbinden'}},'Verbinden');
  $('#start').replaceChildren(el('h1',{},'Einmal einrichten'),el('p',{class:'mu'},'Beides bleibt nur auf diesem Gerät. Das Passwort selbst wird nicht gespeichert.'),el('label',{},'GitHub-Schlüssel',t),el('label',{},'Dein Passwort',p),k)}
 function los(){$('#msg').hidden=true;document.body.classList.remove('start');$('#start').replaceChildren();$('#app').hidden=false;gh=new Github(Z.token);detail();lade()}
-$('#neuladen').onclick=lade;$('#bearb').onclick=()=>{if(G.has(akt))formular(akt)};$('#such').oninput=liste;$('#abmelden').onclick=async()=>{if(!confirm('Zugang von diesem Gerät entfernen? Deine Daten bleiben erhalten.'))return;await lager('readwrite',s=>s.clear());location.reload()};
+$('#neuladen').onclick=lade;$('#bearb').onclick=()=>{if(G.has(akt))formular(akt)};$('#such').oninput=liste;$('#abmelden').onclick=async()=>{if(!confirm('Schlüssel und Passwort neu eingeben? Deine Daten bleiben erhalten.'))return;await lager('readwrite',s=>s.clear());location.reload()};
 // Safari meldet das halbe Zuklappen nicht, deshalb teilt ein Knopf die Ansicht am Knick
 const teile=an=>{document.body.classList.toggle('mitte',an);$('#teilen').setAttribute('aria-pressed',an);try{localStorage.mitte=an?'1':''}catch{}};$('#teilen').onclick=()=>teile(!document.body.classList.contains('mitte'));try{teile(!!localStorage.mitte)}catch{}
 // iOS lässt Homescreen-Apps unten manchmal einen Streifen frei (hochkant immer, quer nach dem Zurückkehren). Dort lässt sich nichts zeichnen, deshalb nur erkennen und das Layout anpassen.
