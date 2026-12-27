@@ -15,8 +15,12 @@ class Github{constructor(token){this.token=token}
  async schreib(pfad,text,sha){return(await this.ruf(pfad,{method:'PUT',body:JSON.stringify({message:'Aktualisierung',content:zuB64(T.encode(text)),sha})})).content.sha}
  async loesch(pfad,sha){await this.ruf(pfad,{method:'DELETE',body:JSON.stringify({message:'Aktualisierung',sha})})}}
 const heute=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')};
+// Mehrere Gewinner: der erste steht wie immer in g.gewinner, jeder weitere samt Schritten und Sendungsnummer in g.weitere[2], [3] …
+const anzahl=g=>Math.max(1,Number(g.anzahl)||1),nummern=g=>Array.from({length:anzahl(g)},(_,i)=>i+1);
+// Derselbe Eintrag aus Sicht von Gewinner nr
+function sicht(g,nr=1){if(nr===1)return g;const w=g.weitere?.[nr]||{};return{...g,gewinner:w,schritte:w.schritte||{},sendungsnummer:w.sendungsnummer}}
 // Gleiche Regeln wie Api.schritt in Gewinnspiel-Archiv/app.py
-function schritt(g,name,tag=heute()){g=structuredClone(g);let s=g.schritte||{};const i=SCHRITTE.indexOf(name),vorher=s['Bestätigt'];
+function schritt(g,name,nr=1){const tag=heute();g=structuredClone(g);let s=sicht(g,nr).schritte||{};const andere=nummern(g).some(n=>n!==nr&&sicht(g,n).schritte?.['Bestätigt']),i=SCHRITTE.indexOf(name),vorher=s['Bestätigt'];
  if(s[name]&&i)s=Object.fromEntries(Object.entries(s).filter(([k])=>SCHRITTE.indexOf(k)<i));else for(const k of SCHRITTE.slice(0,i+1))s[k]??=tag;
- if(g.versand_art!=='selbst'){if(s['Bestätigt']&&!vorher&&!g.zurueck)g.zurueck=s['Bestätigt'];else if(vorher&&!s['Bestätigt']&&g.zurueck===vorher)g.zurueck=''}
- g.schritte=s;return g}
+ if(g.versand_art!=='selbst'){if(s['Bestätigt']&&!vorher&&!g.zurueck)g.zurueck=s['Bestätigt'];else if(vorher&&!s['Bestätigt']&&!andere&&g.zurueck===vorher)g.zurueck=''}
+ if(nr===1)g.schritte=s;else g.weitere={...g.weitere,[nr]:{...g.weitere?.[nr],schritte:s}};return g}
