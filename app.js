@@ -51,5 +51,12 @@ function los(){$('#msg').hidden=true;document.body.classList.remove('start');$('
 $('#neuladen').onclick=lade;$('#such').oninput=liste;$('#abmelden').onclick=async()=>{if(!confirm('Zugang von diesem Gerät entfernen? Deine Daten bleiben erhalten.'))return;await lager('readwrite',s=>s.clear());location.reload()};
 // Safari meldet das halbe Zuklappen nicht, deshalb teilt ein Knopf die Ansicht am Knick
 const teile=an=>{document.body.classList.toggle('mitte',an);$('#teilen').setAttribute('aria-pressed',an);try{localStorage.mitte=an?'1':''}catch{}};$('#teilen').onclick=()=>teile(!document.body.classList.contains('mitte'));try{teile(!!localStorage.mitte)}catch{}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Z)lade()});
+// iOS meldet Homescreen-Apps nach dem Zurückkehren manchmal eine zu kleine Höhe (leerer Balken unten). Deshalb die volle Höhe je Breite merken und wiederherstellen.
+// Gemessen am iPhone Duo hochkant: Es fehlt genau die Höhe der Uhrzeit-Leiste oben (82 px), das wird auch ohne gemerkte Höhe erkannt.
+// Mehr als 120 px Unterschied ist kein Fehler, sondern ein anderes Fenster.
+const volleHoehe={},SICHT=$('meta[name=viewport]').content;
+function hoehe(){if(!navigator.standalone)return false;const oben=parseFloat(getComputedStyle(document.body).scrollMarginTop)||0,ganz=[screen.width,screen.height].find(h=>oben>10&&Math.abs(h-innerHeight-oben)<3)||0,m=volleHoehe[innerWidth]=Math.max(volleHoehe[innerWidth]||0,innerHeight,ganz),f=m-innerHeight,kurz=f>0&&f<=120;for(const e of [document.documentElement,document.body])e.style.height=kurz?m+'px':'';return kurz}
+function wach(){for(const t of [50,400,1200])setTimeout(()=>{if(document.hidden||/INPUT|TEXTAREA/.test(document.activeElement?.tagName))return;scrollTo(0,0);if(hoehe()){const v=$('meta[name=viewport]');v.content=SICHT.replace(', viewport-fit=cover','');setTimeout(()=>v.content=SICHT,60)}},t)}
+let ruhe;addEventListener('resize',()=>{clearTimeout(ruhe);ruhe=setTimeout(hoehe,500)});addEventListener('pageshow',wach);setTimeout(hoehe,500);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;wach();if(Z)lade()});
 lager('readonly',s=>s.get('zugang')).then(z=>{if(z){Z=z;los()}else einrichten()},()=>einrichten());
