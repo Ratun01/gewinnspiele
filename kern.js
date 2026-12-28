@@ -18,12 +18,12 @@ const heute=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getD
 // Mehrere Gewinner: der erste steht wie immer in g.gewinner, jeder weitere samt Schritten und Sendungsnummer in g.weitere[2], [3] …
 const anzahl=g=>Math.max(1,Number(g.anzahl)||1),nummern=g=>Array.from({length:anzahl(g)},(_,i)=>i+1);
 // Derselbe Eintrag aus Sicht von Gewinner nr
-function sicht(g,nr=1){if(nr===1)return g;const w=g.weitere?.[nr]||{};return{...g,gewinner:w,schritte:w.schritte||{},sendungsnummer:w.sendungsnummer}}
+function sicht(g,nr=1){if(nr===1)return g;const w=g.weitere?.[nr]||{};return{...g,gewinner:w,schritte:w.schritte||{},sendungsnummer:w.sendungsnummer,zurueck:w.zurueck,zurueck_nr:w.zurueck_nr,label:w.label}}
 // Gleiche Regeln wie Api.schritt in Gewinnspiel-Archiv/app.py
-function schritt(g,name,nr=1){const tag=heute();g=structuredClone(g);let s=sicht(g,nr).schritte||{};const andere=nummern(g).some(n=>n!==nr&&sicht(g,n).schritte?.['Bestätigt']),i=SCHRITTE.indexOf(name),vorher=s['Bestätigt'];
+function schritt(g,name,nr=1){const tag=heute();g=structuredClone(g);let s=sicht(g,nr).schritte||{};let zurueck=sicht(g,nr).zurueck;const label=sicht(g,nr).label,i=SCHRITTE.indexOf(name),vorher=s['Bestätigt'];
  if(s[name]&&i)s=Object.fromEntries(Object.entries(s).filter(([k])=>SCHRITTE.indexOf(k)<i));else for(const k of SCHRITTE.slice(0,i+1))s[k]??=tag;
- if(!['selbst','hersteller_direkt'].includes(g.versand_art)){if(s['Bestätigt']&&!vorher&&!g.zurueck)g.zurueck=s['Bestätigt'];else if(vorher&&!s['Bestätigt']&&!andere&&g.zurueck===vorher)g.zurueck=''}
- if(nr===1)g.schritte=s;else g.weitere={...g.weitere,[nr]:{...g.weitere?.[nr],schritte:s}};return g}
+ if(!['selbst','hersteller_direkt'].includes(g.versand_art)){if(s['Bestätigt']&&!vorher&&!zurueck)zurueck=s['Bestätigt'];else if(vorher&&!s['Bestätigt']&&!label&&zurueck===vorher)zurueck=''}
+ const neu={schritte:s,...(zurueck===undefined?{}:{zurueck})};if(nr===1)Object.assign(g,neu);else g.weitere={...g.weitere,[nr]:{...g.weitere?.[nr],...neu}};return g}
 // Versanddienst am Aufbau der Nummer erkennen; mehrdeutige Nummern (z. B. 14 Stellen: DPD oder Hermes) landen in der Websuche
 const verfolgen=n=>{const s=(n||'').replace(/[\s.]/g,'').toUpperCase(),q=encodeURIComponent(s);if(!s)return'';
  if(/^1Z[0-9A-Z]{16}$/.test(s))return'https://www.ups.com/track?loc=de_DE&tracknum='+q;
