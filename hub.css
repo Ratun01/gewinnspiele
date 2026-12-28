@@ -38,7 +38,7 @@
 @media(max-height:480px){.home #home{overflow:hidden auto}.home .h-start{height:auto}}
 /* Aufgeklappt hochkant: Die Uhr steht oben rechts, dort kommt kein Tippen an. Das Banner reicht nach oben durch, Plus und Neuladen liegen darin unter der Uhr */
 .uhr.home{padding-top:0}.uhr.home #home{display:flex;flex-direction:column}.uhr.home .h-start{flex:1 0 auto}.uhr.home .h-held{min-height:150px;padding:0 26px}.uhr.home .h-held img{width:190px;right:128px}.uhr.home .h-moin{font-size:30px}.uhr.home .h-kacheln{flex-direction:row}.uhr.home .h-kachel{min-height:190px}.uhr.home .h-tun{flex:1}.uhr.home .h-z>.btn{flex:none;margin:0 12px 0 0}.uhr.home #leiste{top:104px;right:24px}
-.uhr #heim{position:absolute;top:84px;right:118px;z-index:3}.uhr:not(.home) #such{width:calc(100% - 160px)}.uhr.zeigt #heim,.uhr.formular #heim{display:none}
+.uhr:not(.home) #such{width:calc(100% - 160px)}.home #heim,.uhr.formular #heim{display:none}
 #neuwas{margin:auto;width:min(330px,calc(100% - 40px));padding:20px;border:1px solid #ffffff1f;border-radius:20px;background:#252a31;color:inherit}#neuwas::backdrop{background:#000a}#neuwas .btn{width:100%;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:10px}
 /* Hinweise unter Eingaben, zum Beispiel der Gesamtwert bei mehreren Stück */
 .feld>.h-mu{margin-top:9px}.h-pt:empty{display:none}.h-pc .h-preis{position:relative}.h-pc .h-preis>.h-mu{position:absolute;top:100%;left:0;font-size:12.5px;line-height:15px;white-space:nowrap}
