@@ -4,7 +4,7 @@
 // In Formularen ist jedes Feld verdeckt, das nicht in FREI steht. Neue Bereiche sind damit von allein geschützt. Neue persönliche Felder in worte() ergänzen
 'use strict';
 const CREATOR=(()=>{
-const MUSTER=[[/[-−]?\d[\d.]*(?:,\d+)?\s*(?:€|Euro(?!\p{L})|EUR(?!\p{L}))/gu,1],[/(?<![\p{L}\p{N}])0\d{3}(?![\p{L}\p{N}])/gu,1],[/(?<=[Rr]echnung(?:snummer)? )\d{3,}/gu,1],[/(?<![\p{L}\p{N}.])\d{3,4}(?= Rechnung(?: |$))/gu,1],[/(?<![\p{L}\p{N}])[QEA]-\d{4}-\d+/gu,1],
+const MUSTER=[[/[-−]?\d[\d.]*(?:,\d+)?\s*(?:€|\$|Euro(?!\p{L})|(?:EUR|USD)(?!\p{L}))/gu,1],[/(?<![\p{L}\p{N}])0\d{3}(?![\p{L}\p{N}])/gu,1],[/(?<=[Rr]echnung(?:snummer)? )\d{3,}/gu,1],[/(?<![\p{L}\p{N}.])\d{3,4}(?= Rechnung(?: |$))/gu,1],[/(?<![\p{L}\p{N}])[QEA]-\d{4}-\d+/gu,1],
  [/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gu],[/(?<![\w.])@[\w.]{2,}/gu],[/(?<![\p{L}\p{N}])[A-Z]{2}\d{2}(?: ?[\dA-Z]{4}){3,}(?: ?[\dA-Z]{1,4})?/gu],[/(?<![\p{L}\p{N}\/])(?=[\p{L}\p{N}]*\d{6})[\p{L}\p{N}]{9,}/gu],[/(?<![\p{L}\p{N}])[A-Z]:\\[^\n]+/gu]];
 const GEHEIM=/^(Vorname|Nachname|Name$|Straße|PLZ|Ort$|Adresse|Anschrift|Land$|E-Mail|Telefon|Ansprechpartner|Abgeholt von|Wer hat geholfen|Empfänger|Verkauft an|Käufer|Notiz|Sendungsnummer|Rücksende|Nummer|Bestellnummer|Referenznummer|Aus Angebot|USt|Steuernummer|IBAN|BIC|Account|Gewinner$|Bitte prüfen)/,
  FREI=/^(Suchen|Produkt|Produkte|Name|Name für alles zusammen|Name der Firma.*|Kurzname.*|Was ist es\?|Anzahl.*|Firma \(Hersteller\)|Über Agentur.*|Wo nachgesehen\?.*|Link zum Video|Videos, .*|YouTube|TikTok|Instagram|Gestellt von|Preis, eine Zeile.*|Inhalt, eine Zeile.*|Verfahren|Teilnahmebedingungen.*|Was hast du .*|Titel|Beschreibung.*|Zahlungsziel.*|Plattform|Personen|Wobei geholfen\?|Grund für .*|Wofür .*)$/;
