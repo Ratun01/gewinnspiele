@@ -71,3 +71,4 @@ input,textarea,.wahl button{border-color:#ffffff2e;background:#0c0e12}input,text
 /* Listen kompakt (Ratuns Wunsch): Die Farbe sagt schon, was los ist, dafür passen mehr Einträge auf einen Blick */
 #eintraege{gap:8px}.it{padding:9px 13px 10px}.it b{font-size:16.5px;line-height:1.25}.it .mu{font-size:13.5px;line-height:1.35}.it .h-chips{margin-top:5px;gap:5px}.it .h-chips .h-chip,.it .offen{padding:1px 7px;font-size:12px;line-height:1.45;border-radius:6px}.it .offen{margin-top:5px}
 .it .mu.todo{color:#ffcd6e}
+.h-ohne{width:100%;margin-bottom:10px;min-height:44px}.h-ohne.an{border-color:#2bb3ffb3;background:#213845;color:#8fd8ff}
