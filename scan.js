@@ -68,4 +68,6 @@ function frage({scan,ganz},neu){return new Promise(fertig=>{let jetzt=scan||ganz
   zeig=()=>{const v=kleiner(jetzt,1400);c.width=v.width;c.height=v.height;c.getContext('2d').drawImage(v,0,0);t.textContent=jetzt===scan?'Passt der Scan?':scan?'Das ganze Foto':'Kein Blattrand erkannt';u.textContent=jetzt===scan?'Das Blatt ist ausgeschnitten und gerade gezogen.':scan?'Unverändert, nur als PDF.':'Das ganze Foto wird als PDF abgelegt. Auf dunklem Untergrund klappt das Ausschneiden am besten.';w&&(w.textContent=jetzt===scan?'Ganzes Foto nehmen':'Zugeschnitten nehmen')},
   w=scan&&k('',()=>{jetzt=jetzt===scan?ganz:scan;zeig()}),d=el('dialog',{class:'scan','aria-label':'Scan prüfen'},el('div',{class:'scanbild'},c),el('div',{class:'scanwahl'},t,u,k('Passt, ablegen',()=>{antwort=jetzt;d.close()},'p pri'),w,neu&&k('Neu fotografieren',()=>{d.close();neu()}),k('Abbrechen',()=>d.close())));
   d.onclose=()=>{d.remove();fertig(antwort)};zeig();document.body.append(d);d.showModal()})}
-return{scanne,frage,pdf}})();
+// Normales Foto ohne Scanner, nur kleiner gerechnet
+const foto=async datei=>{const c=kleiner(await lies(datei),2000);return new Promise((ok,nein)=>c.toBlob(b=>b?ok(b):nein(new Error('Das Bild ließ sich nicht speichern.')),'image/jpeg',.85))};
+return{scanne,frage,pdf,foto}})();
