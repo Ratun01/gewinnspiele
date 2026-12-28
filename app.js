@@ -136,7 +136,7 @@ function nachfrage(id,war,vor){const p=Q.get(id)?.g,S=spiele();if(!p||!HUB.fest(
 // Was die Spracheingabe in dieser App tun kann
 const aendern=async(id,f)=>{for(let v=0;;v++){const x=G.get(id),g=f(x.g);if(!g)return;try{return await schreibe(id,g,x.sha)}catch(e){if(e.art!=='konflikt'||v>2)throw e;G.set(id,await hole(id))}}};
 // Der Gemini-Schlüssel liegt nur hier auf dem Gerät, nie im Datenspeicher und nie in den Dateien der App
-const horcher={key:'',nimm:z=>OHR.nimm(z),lies:(w,k)=>OHR.lies(w,k),link:u=>geh(u),merke:k=>{horcher.key=k;lager('readwrite',s=>s.put(k,'gemini')).catch(()=>msg('Der Schlüssel ließ sich nicht speichern.',true))}};
+const horcher={key:'',nimm:z=>OHR.nimm(z),welle:(f,l)=>OHR.welle(f,l),lies:(w,k)=>OHR.lies(w,k),link:u=>geh(u),merke:k=>{horcher.key=k;lager('readwrite',s=>s.put(k,'gemini')).catch(()=>msg('Der Schlüssel ließ sich nicht speichern.',true))}};
 const ohr={ohr:horcher,spiele,produkte:waren,msg,fehler,label:labelfrage,unterwegs:(g,n)=>L.has(labelid(g.id,n)),spiel:(id,n)=>wege.spiel(id,n),neuProdukt:v=>{if(gehe('produkte'))formular(undefined,undefined,v)},neuSpiel:v=>{if(gehe('spiele'))formular(undefined,undefined,v)},produkt:(id,teil,v)=>{if(springe('produkte',id)&&(teil||v))formular(id,teil,v)},
  nummer:(id,n,t)=>{if(!springe('spiele',id))return;nr=n;detail();const k=G.get(id).g.versand_art==='selbst'?'sendungsnummer':'zurueck_nr';formular(id,undefined,t?{[n>1?`weitere.${n}.${k}`:k]:t}:{})},schreibe:aendern,schritt:(id,n,k)=>aendern(id,g=>sicht(g,n).schritte?.[k]?null:schritt(g,k,n))};
 // Auf der Startseite fragt das Plus erst, was angelegt werden soll
