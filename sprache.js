@@ -98,19 +98,25 @@ const fenster=(name,...k)=>{const d=el('dialog',{class:'sag','aria-label':name},
 // „Jetzt Foto machen“: inhalt(zu) liefert den Kameraknopf (Handy) oder das Feld zum Hineinziehen (PC)
 function foto(titel,text,inhalt,spaeter='Später'){const d=fenster(titel,el('b',{},titel),mu(text));d.append(...[inhalt(()=>d.close())].flat(),knopf(spaeter,()=>d.close()));return d}
 let aus=false;
+// iPhone-Fehler (WebKit 321436): Wird eine Aufnahme abgebrochen, bleibt jede weitere taub, obwohl sie „läuft“. Darum endet jede von selbst, was danach noch kommt, wird verworfen. Vor jeder weiteren spricht die App kurz, das weckt das Mikrofon wieder
+let lauf=null,satz=null;
+const schon=()=>{try{return sessionStorage.getItem('ohr')==='1'}catch{return true}};
+const wecke=()=>new Promise(gut=>{const s=window.speechSynthesis;if(!s||!window.SpeechSynthesisUtterance)return gut();satz=new SpeechSynthesisUtterance('Was ist passiert?');satz.lang='de-DE';satz.onend=satz.onerror=()=>setTimeout(gut,400);setTimeout(gut,4000);s.speak(satz)});
+function horche(R,ziel){const o=new R(),l={ziel,text:'',an:false,taub:false};l.vorbei=new Promise(gut=>l.zu=()=>{if(l.fort)return;l.fort=true;clearTimeout(l.frist);if(lauf===l)lauf=null;const z=l.ziel;l.ziel=null;gut();z?.ende()});l.schnitt=()=>{try{o.abort()}catch{}l.zu()};
+ o.lang='de-DE';o.interimResults=true;o.continuous=false;o.maxAlternatives=1;o.onstart=()=>{l.an=true;l.ziel?.start()};o.onresult=e=>{l.text=[...e.results].map(r=>r[0].transcript).join(' ').replace(/\s+/g,' ').trim();l.ziel?.text(l.text)};o.onerror=e=>{if(e.error!=='aborted')l.ziel?.fehler(e.error);setTimeout(l.zu,500)};o.onend=l.zu;o.start();lauf=l;try{sessionStorage.setItem('ohr','1')}catch{}}
+// Fenster zu oder Satz fertig: nicht abbrechen, nur nicht mehr zuhören. Endet sie nie, ist nach 10 Sekunden Schluss, damit das Mikrofon nicht anbleibt
+function lassen(){const l=lauf;if(l){l.ziel=null;clearTimeout(l.frist);l.frist=setTimeout(l.schnitt,10000)}}
 // auf: {pc, spiele(), produkte(), neuProdukt(felder), neuSpiel(felder), produkt(id,teil,felder), spiel(id,nr), nummer(id,nr,text), schreibe(id,g=>g), schritt(id,nr,name), label(eintrag,art,nr,zu), msg(text,schlecht)}
 function oeffne(auf){const R=!auf.pc&&(window.SpeechRecognition||window.webkitSpeechRecognition);let ohr=null,uhr,wache;const lage=el('p',{class:'h-mu','aria-live':'polite'}),feld=el('textarea',{rows:'2','aria-label':'Was ist passiert?',placeholder:'Astro A50 angekommen',enterkeyhint:'go'}),mik=el('button',{type:'button',class:'btn sag-mik',onclick:()=>hoere()},HUB.bild('mikro'),'Noch mal sprechen'),box=el('div',{class:'sag-box'}),d=fenster('Per Sprache eintragen',box);
  d.addEventListener('close',()=>stopp());feld.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();weiter()}};
  const tasten=auf.pc?'Tipp es ein. Zum Sprechen drückst du die Windows-Taste und H.':'Tipp ins Feld und nimm das Mikrofon auf der Tastatur.';
- function stopp(){clearTimeout(uhr);clearTimeout(wache);const o=ohr;ohr=null;d.classList.remove('hoert');mik.hidden=!R;if(o)try{o.abort()}catch{}}
+ function stopp(){clearTimeout(uhr);clearTimeout(wache);if(ohr)lassen();ohr=null;d.classList.remove('hoert');mik.hidden=!R}
  // Klappt das Zuhören nicht, bleibt immer das Mikrofon der Tastatur
- function hoere(){stopp();feld.value='';let text='',fertig=false;const ende=(t,fest)=>{if(fertig)return;fertig=true;stopp();if(fest)aus=true;lage.textContent=t};
-  try{const o=ohr=new R();o.lang='de-DE';o.interimResults=true;o.continuous=false;o.maxAlternatives=1;
-   o.onstart=()=>{if(ohr===o){lage.textContent='Ich höre zu …';wache=setTimeout(()=>text||ende('Ich habe nichts gehört. '+tasten),9000)}};
-   o.onresult=e=>{if(ohr!==o)return;aus=false;text=[...e.results].map(r=>r[0].transcript).join(' ').replace(/\s+/g,' ').trim();feld.value=text;clearTimeout(uhr);uhr=setTimeout(()=>{try{o.stop()}catch{}uhr=setTimeout(()=>o.onend(),700)},1700)};
-   o.onerror=e=>{if(ohr!==o||text||e.error==='aborted')return;ende(e.error==='no-speech'?'Ich habe nichts gehört. '+tasten:'Das Mikrofon geht hier gerade nicht. '+tasten,e.error!=='no-speech')};
-   o.onend=()=>{if(ohr!==o||fertig)return;if(!text)return ende('Ich habe nichts gehört. '+tasten);fertig=true;stopp();weiter()};d.classList.add('hoert');mik.hidden=true;lage.textContent='Einen Moment …';o.start()}
-  catch{ende('Das Mikrofon geht hier nicht. '+tasten,true)}}
+ function hoere(){stopp();feld.value='';let text='';const dran=ohr={},meins=()=>ohr===dran,ende=(t,fest)=>{if(!meins())return;stopp();if(fest)aus=true;lage.textContent=t},warte=ms=>{clearTimeout(wache);wache=setTimeout(()=>{if(!meins()||text)return;if(lauf)lauf.taub=true;ende('Ich habe nichts gehört. '+tasten)},ms)};
+  const ziel={start(){if(meins()){lage.textContent='Ich höre zu …';warte(9000)}},text(t){if(!meins())return;aus=false;text=t;feld.value=t;clearTimeout(uhr);uhr=setTimeout(weiter,1700)},ende(){if(meins())text?weiter():ende('Ich habe nichts gehört. '+tasten)},fehler(e){if(meins()&&!text)ende(e==='no-speech'?'Ich habe nichts gehört. '+tasten:'Das Mikrofon geht hier gerade nicht. '+tasten,e!=='no-speech')}};
+  const los=()=>{if(!meins())return;try{horche(R,ziel);warte(12000)}catch{ende('Das Mikrofon geht hier nicht. '+tasten,true)}};d.classList.add('hoert');mik.hidden=true;lage.textContent='Einen Moment …';
+  const l=lauf;if(l&&!l.text&&!l.taub){l.ziel=ziel;clearTimeout(l.frist);warte(12000);if(l.an)ziel.start();return}
+  if(l?.taub)l.schnitt();if(!schon())return los();Promise.all([l?.vorbei,wecke()]).then(los)}
  function eingabe(t){stopp();lage.textContent=t||tasten;box.replaceChildren(el('div',{class:'sag-kopf'},HUB.bild('mikro','sag-licht'),el('b',{},'Was ist passiert?')),lage,feld,el('p',{class:'h-mu sag-bsp'},'Zum Beispiel: „Razer Iskur zurückgeschickt“, „Gewinnspiel verschickt“ oder „Tastatur entsorgt“.'),knopf('Weiter',weiter,'p pri'),mik,knopf('Abbrechen',()=>d.close()));mik.hidden=!R}
  const zu=f=>{d.close();f()};
  function weiter(){stopp();const s=feld.value.trim();if(!s){lage.textContent='Sag oder tipp zuerst, was passiert ist.';return feld.focus()}tu(verstehe(s,auf.spiele(),auf.produkte()))}
