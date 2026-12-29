@@ -9,10 +9,11 @@ const M=new Map(),jetzt=()=>new Date().toISOString();
 let kette=Promise.resolve(),zahl=0,danach=()=>{};const nach=f=>{const p=kette.then(f);kette=p.catch(()=>{});return p};
 // Eine neue Fassung ist immer jünger als die alte, auch wenn die Uhr des anderen Geräts vorgeht
 const stempel=id=>{const a=M.get(id)?.geaendert,n=jetzt();return a&&a>=n?new Date(Date.parse(a)+1).toISOString():n};
-// Startwerte. Bei der MT-07 passen Yamahas Raptor-Angaben nicht zum Motor, dort steht deshalb kein Yamaha-Hinweis
-const START=[['oel','Ölwechsel',12,'oel',1],['filter','Ölfilter',12,'filter',1],['kette','Kette reinigen und schmieren',6,'kette'],['luft','Luftfilter reinigen',6,'',1],['bremsen','Bremsen prüfen',6,'gelenke'],['fett','Fahrwerk abschmieren',6,'gelenke'],['bremsfl','Bremsflüssigkeit',24,'bremsfl'],['kuehl','Kühlflüssigkeit',24,'kuehl',1],['schlauch','Bremsschläuche',48,'schlauch']];
-const grund=()=>[{id:'quad-r7',art:'quad',quad:'r7',name:'Raptor 700',farbe:'#ff3b3b'},{id:'quad-mt',art:'quad',quad:'mt',name:'Raptor MT-07',farbe:'#dce04a'},...['r7','mt'].flatMap(q=>START.map(([k,name,monate,y,motor],i)=>({id:`plan-${q}-${k}`,art:'plan',quad:q,name,monate,yamaha:q==='mt'&&motor?'':y,platz:i})))].map(x=>({...x,geaendert:'2026-01-01T00:00:00.000Z'}));
-async function lade(){const a=await lager('readonly',d=>d.getAll());M.clear();for(const x of[...grund(),...a])M.set(x.id,x)}
+// Startwerte. Bei der MT-07 gelten für den Motor Yamahas Angaben aus dem MT-07-Handbuch, für alles andere die der Raptor
+// Monate 0 heißt: ohne feste Frist, die App zeigt nur, wann es zuletzt war (Ratuns Wunsch bei der Kette)
+const START=[['oel','Ölwechsel',12,'oel',1],['filter','Ölfilter',12,'filter',1],['kette','Kette reinigen und schmieren',0,''],['satz','Kettensatz wechseln',0,''],['luft','Luftfilter reinigen',6,'',1],['bremsen','Bremsen prüfen',6,'gelenke'],['fett','Fahrwerk abschmieren',6,'gelenke'],['bremsfl','Bremsflüssigkeit',24,'bremsfl'],['kuehl','Kühlflüssigkeit',24,'kuehl',1],['schlauch','Bremsschläuche',48,'schlauch']];
+const grund=()=>[{id:'quad-r7',art:'quad',quad:'r7',name:'Raptor 700',farbe:'#ff3b3b'},{id:'quad-mt',art:'quad',quad:'mt',name:'Raptor MT-07',farbe:'#dce04a'},...['r7','mt'].flatMap(q=>START.map(([k,name,monate,y,motor],i)=>({id:`plan-${q}-${k}`,art:'plan',quad:q,name,monate,yamaha:q==='mt'&&motor?'mt-'+k:y,platz:i})))].map(x=>({...x,geaendert:x.id.endsWith('-kette')?'2026-12-29T00:00:00.000Z':'2026-01-01T00:00:00.000Z'}));
+async function lade(){const a=await lager('readonly',d=>d.getAll());M.clear();for(const x of[...grund(),...a])if(!(M.get(x.id)?.geaendert>x.geaendert))M.set(x.id,x)}
 const sichere=x=>nach(async()=>{const id=x.id||`${x.art}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`;x={...x,id,geaendert:stempel(id)};await lager('readwrite',(d,g)=>{d.put(x,id);g.put(true,'offen')});zahl++;M.set(id,x);danach();return x});
 const weg=x=>sichere({id:x.id,art:x.art,quad:x.quad,geloescht:true});
 const alle=(art,quad)=>[...M.values()].filter(x=>x.art===art&&!x.geloescht&&(!quad||x.quad===quad)),hol=id=>{const x=M.get(id);return x?.geloescht?undefined:x};
@@ -30,6 +31,7 @@ return{lade,sichere,weg,alle,hol,geraet,sicherung,pruefe,ersetze,misch,gespeiche
 function plus(tag,monate){const[j,m,t]=tag.split('-').map(Number),z=new Date(Date.UTC(j,m-1+monate,1)),l=new Date(Date.UTC(z.getUTCFullYear(),z.getUTCMonth()+1,0)).getUTCDate();z.setUTCDate(Math.min(t,l));return z.toISOString().slice(0,10)}
 const tage=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
 function stand(p){const e=DB.alle('eintrag',p.quad).filter(e=>e.plan===p.id).sort((a,b)=>b.tag.localeCompare(a.tag)||b.geaendert.localeCompare(a.geaendert)),l=e[0];if(!l)return{e,rest:null,teil:0,kurz:'–',einheit:'',text:'noch nichts eingetragen',art:'leer'};
+ if(!p.monate){const n=Math.max(0,tage(l.tag,heute())),m=Math.floor(n/30.4);return{e,l,rest:null,teil:1,art:'ohne',kurz:!n?'heute':n<61?n:m,einheit:!n?'':n===1?'Tag her':n<61?'Tage her':'Mon. her',text:!n?'zuletzt heute':n===1?'zuletzt gestern':n<61?`zuletzt vor ${n} Tagen`:`zuletzt vor ${m} Monaten`}}
  const am=plus(l.tag,p.monate),rest=tage(heute(),am),teil=Math.max(0,Math.min(1,rest/Math.max(1,tage(l.tag,am)))),mon=Math.floor(rest/30.4);
  return{e,l,am,rest,teil,kurz:rest<=0?'fällig':rest<61?rest:mon,einheit:rest<=0?'':rest===1?'Tag':rest<61?'Tage':'Monate',text:rest<0?`seit ${-rest} ${rest===-1?'Tag':'Tagen'} fällig`:!rest?'heute fällig':rest<61?`in ${rest} ${rest===1?'Tag':'Tagen'} fällig`:`in ${mon} Monaten fällig`,art:rest<=0?'faellig':rest<=30?'bald':'gut'}}
 // Teilenummern vergleichen ohne Striche und Leerzeichen, zeigen im Muster von Yamaha
