@@ -1,0 +1,10 @@
+// Strichcodes lesen. Safari kann das nicht zuverlässig selbst, deshalb liegt zxing-wasm (MIT) mit in der App. Es wird erst beim ersten Scan geladen, Bilder verlassen das Gerät nie
+const SCAN=(()=>{let bereit;
+const hole=()=>bereit??=new Promise((ok,x)=>{const s=document.createElement('script');s.src='zxing.js?v=1';s.onload=()=>{ZXingWASM.prepareZXingModule({overrides:{locateFile:p=>new URL(p,document.baseURI).href},fireImmediately:true}).then(ok,x)};s.onerror=x;document.head.append(s)}).catch(e=>{bereit=null;throw e});
+async function lies(bild){await hole();const r=await ZXingWASM.readBarcodes(bild,{tryHarder:true,tryRotate:true,tryInvert:false,maxNumberOfSymbols:1});return r.find(x=>x.isValid&&x.text.trim())?.text.trim()||''}
+// Läuft, bis etwas gefunden oder gestoppt wird. Dieselbe Nummer muss zweimal hintereinander kommen, sonst rutscht bei schlechtem Licht ein Lesefehler durch
+function start(video,{fund,fehler}){let zu=false,strom,vor='';const aus=()=>{zu=true;strom?.getTracks().forEach(t=>t.stop());document.removeEventListener('visibilitychange',versteckt)},versteckt=()=>{if(document.hidden&&!zu){aus();fehler('Die Kamera wurde unterbrochen.')}};document.addEventListener('visibilitychange',versteckt);
+ (async()=>{try{if(!navigator.mediaDevices)throw 0;const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});if(zu)return s.getTracks().forEach(t=>t.stop());strom=s;video.srcObject=s;await video.play();await hole();const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
+  while(!zu){const w=video.videoWidth,h=video.videoHeight;if(w){const k=Math.min(1,1280/w);c.width=w*k;c.height=h*k;x.drawImage(video,0,0,c.width,c.height);const t=await lies(x.getImageData(0,0,c.width,c.height));if(zu)return;if(t&&t===vor){aus();return fund(t)}vor=t}await new Promise(r=>setTimeout(r,120))}}
+  catch(e){if(!zu){aus();fehler(e?.name==='NotAllowedError'?'Die Kamera ist nicht erlaubt.':'Die Kamera geht gerade nicht.')}}})();return aus}
+return{lies,start}})();

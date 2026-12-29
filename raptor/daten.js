@@ -1,0 +1,37 @@
+// Alles, was gespeichert wird. Jeder Datensatz hat Kennung, Änderungszeit und beim Löschen nur eine Markierung, damit ein Abgleich später sauber zusammenführen kann
+'use strict';
+const heute=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')};
+const DB=(()=>{
+// Eigener Name: der Ratun Hub benutzt auf derselben Adresse die Datenbank "gewinnspiele"
+const lager=(modus,f)=>new Promise((ok,x)=>{const o=indexedDB.open('raptor',1);o.onupgradeneeded=()=>{o.result.createObjectStore('daten');o.result.createObjectStore('geraet')};o.onerror=()=>x(o.error);o.onsuccess=()=>{const db=o.result,t=db.transaction(['daten','geraet'],modus),r=f(t.objectStore('daten'),t.objectStore('geraet'));t.oncomplete=()=>{db.close();ok(r?.result)};t.onabort=t.onerror=()=>{db.close();x(t.error)}}});
+const M=new Map(),jetzt=()=>new Date().toISOString();
+// Schreiben immer nacheinander, damit sich Eintragen und Abgleich nicht überholen. zahl zählt eigene Änderungen, "offen" heißt: noch nicht beim anderen Gerät
+let kette=Promise.resolve(),zahl=0,danach=()=>{};const nach=f=>{const p=kette.then(f);kette=p.catch(()=>{});return p};
+// Eine neue Fassung ist immer jünger als die alte, auch wenn die Uhr des anderen Geräts vorgeht
+const stempel=id=>{const a=M.get(id)?.geaendert,n=jetzt();return a&&a>=n?new Date(Date.parse(a)+1).toISOString():n};
+// Startwerte. Bei der MT-07 passen Yamahas Raptor-Angaben nicht zum Motor, dort steht deshalb kein Yamaha-Hinweis
+const START=[['oel','Ölwechsel',12,'oel',1],['filter','Ölfilter',12,'filter',1],['kette','Kette reinigen und schmieren',6,'kette'],['luft','Luftfilter reinigen',6,'',1],['bremsen','Bremsen prüfen',6,'gelenke'],['fett','Fahrwerk abschmieren',6,'gelenke'],['bremsfl','Bremsflüssigkeit',24,'bremsfl'],['kuehl','Kühlflüssigkeit',24,'kuehl',1],['schlauch','Bremsschläuche',48,'schlauch']];
+const grund=()=>[{id:'quad-r7',art:'quad',quad:'r7',name:'Raptor 700',farbe:'#ff3b3b'},{id:'quad-mt',art:'quad',quad:'mt',name:'Raptor MT-07',farbe:'#dce04a'},...['r7','mt'].flatMap(q=>START.map(([k,name,monate,y,motor],i)=>({id:`plan-${q}-${k}`,art:'plan',quad:q,name,monate,yamaha:q==='mt'&&motor?'':y,platz:i})))].map(x=>({...x,geaendert:'2026-01-01T00:00:00.000Z'}));
+async function lade(){const a=await lager('readonly',d=>d.getAll());M.clear();for(const x of[...grund(),...a])M.set(x.id,x)}
+const sichere=x=>nach(async()=>{const id=x.id||`${x.art}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`;x={...x,id,geaendert:stempel(id)};await lager('readwrite',(d,g)=>{d.put(x,id);g.put(true,'offen')});zahl++;M.set(id,x);danach();return x});
+const weg=x=>sichere({id:x.id,art:x.art,quad:x.quad,geloescht:true});
+const alle=(art,quad)=>[...M.values()].filter(x=>x.art===art&&!x.geloescht&&(!quad||x.quad===quad)),hol=id=>{const x=M.get(id);return x?.geloescht?undefined:x};
+// Der Gemini-Schlüssel und die zuletzt gewählte Raptor bleiben nur auf diesem Gerät und kommen nie in die Sicherung
+const geraet=(k,v)=>v===undefined?lager('readonly',(d,g)=>g.get(k)):lager('readwrite',(d,g)=>g.put(v,k));
+const sicherung=()=>JSON.stringify({app:'raptor',version:1,am:jetzt(),daten:[...M.values()]});
+function pruefe(text){let j;try{j=JSON.parse(text)}catch{throw Error('Das ist keine Sicherung der Raptor-App.')}if(j?.app!=='raptor'||j.version!==1||!Array.isArray(j.daten)||!j.daten.every(x=>x&&typeof x.id==='string'&&['quad','plan','eintrag','teil','kreis','nuss'].includes(x.art)))throw Error('Das ist keine Sicherung der Raptor-App.');return j}
+// Sicherung laden: Sie gilt als neueste Fassung, sonst holte der nächste Abgleich den alten Stand zurück. Was nicht darin steht, ist danach gelöscht
+const ersetze=j=>nach(async()=>{const n=new Map(j.daten.map(x=>[x.id,x])),g0=new Map(grund().map(x=>[x.id,x]));for(const[id,x]of M)if(!n.has(id))n.set(id,g0.get(id)||{id,art:x.art,quad:x.quad,geloescht:true});const l=[...n.values()].map(x=>({...x,geaendert:stempel(x.id)}));await lager('readwrite',(d,g)=>{d.clear();for(const x of l)d.put(x,x.id);g.put(true,'offen')});zahl++;await lade();danach()});
+// Vom anderen Gerät: je Datensatz gewinnt die jüngere Fassung, auch eine Löschung. Liefert, wie viele neu sind
+const misch=l=>nach(async()=>{const n=l.filter(x=>typeof x.geaendert==='string'&&(!M.has(x.id)||x.geaendert>M.get(x.id).geaendert));if(n.length){await lager('readwrite',d=>{for(const x of n)d.put(x,x.id)});for(const x of n)M.set(x.id,x)}return n.length});
+const gespeichert=()=>lager('readonly',d=>d.getAll()),fertig=z=>nach(async()=>{if(z!==zahl)return false;await lager('readwrite',(d,g)=>g.put(false,'offen'));return true});
+return{lade,sichere,weg,alle,hol,geraet,sicherung,pruefe,ersetze,misch,gespeichert,fertig,zahl:()=>zahl,horche:f=>danach=f}})();
+// Fällig am: letzter Tag plus Monate. Aus dem 31. wird im kürzeren Monat der letzte Tag
+function plus(tag,monate){const[j,m,t]=tag.split('-').map(Number),z=new Date(Date.UTC(j,m-1+monate,1)),l=new Date(Date.UTC(z.getUTCFullYear(),z.getUTCMonth()+1,0)).getUTCDate();z.setUTCDate(Math.min(t,l));return z.toISOString().slice(0,10)}
+const tage=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+function stand(p){const e=DB.alle('eintrag',p.quad).filter(e=>e.plan===p.id).sort((a,b)=>b.tag.localeCompare(a.tag)||b.geaendert.localeCompare(a.geaendert)),l=e[0];if(!l)return{e,rest:null,teil:0,kurz:'–',einheit:'',text:'noch nichts eingetragen',art:'leer'};
+ const am=plus(l.tag,p.monate),rest=tage(heute(),am),teil=Math.max(0,Math.min(1,rest/Math.max(1,tage(l.tag,am)))),mon=Math.floor(rest/30.4);
+ return{e,l,am,rest,teil,kurz:rest<=0?'fällig':rest<61?rest:mon,einheit:rest<=0?'':rest===1?'Tag':rest<61?'Tage':'Monate',text:rest<0?`seit ${-rest} ${rest===-1?'Tag':'Tagen'} fällig`:!rest?'heute fällig':rest<61?`in ${rest} ${rest===1?'Tag':'Tagen'} fällig`:`in ${mon} Monaten fällig`,art:rest<=0?'faellig':rest<=30?'bald':'gut'}}
+// Teilenummern vergleichen ohne Striche und Leerzeichen, zeigen im Muster von Yamaha
+const nummer=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const schoen=s=>{const n=nummer(s);return n.length===10&&n[0]==='9'?n.replace(/^(.{5})(.{5})$/,'$1-$2'):n.length===10?n.replace(/^(.{3})(.{5})(..)$/,'$1-$2-$3'):n.length===12?(n[0]==='9'?n.replace(/^(.{5})(.{5})(..)$/,'$1-$2-$3'):n.replace(/^(.{3})(.{5})(..)(..)$/,'$1-$2-$3-$4')):String(s||'').trim()};
