@@ -100,3 +100,4 @@ dialog.h-jfenster{width:min(460px,calc(100% - 2*max(16px,env(safe-area-inset-rig
 .flaeche{position:relative;background:repeating-linear-gradient(90deg,#ffffff05 0 1px,#0000 1px 3px),linear-gradient(160deg,#2a2f37,#14171c 55%,#1d2127) #1b1f25;background-size:100vw 100vh;background-position:var(--vx,0) var(--vy,0)}.flaeche:before{content:"";position:absolute;z-index:-1;left:0;right:0;bottom:100%;height:var(--vh,0);background:inherit;background-position:var(--vx,0) 0}
 /* Antippen gibt kurz nach */
 @media(prefers-reduced-motion:no-preference){:is(.it,.btn,.h-z,.h-bl,.h-rad,#zurueck,#tabs .h-ic){transition:scale .18s cubic-bezier(.3,1.4,.5,1)}:is(.it,.btn,button.h-z,.h-bl,.h-rad,#zurueck):active{scale:.96}#tabs:not(.zieht) button:active .h-ic{scale:.86}}
+.umzug{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:8px;line-height:1.4}
