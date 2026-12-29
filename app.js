@@ -33,10 +33,10 @@ const wege={logo:'hub-logo-glanz.png',rad:e=>optionen(e.currentTarget),belege:()
 // ziel: Bereich, in den es geht. Aufgeklappt bleibt die Liste links stehen, solange es derselbe ist. Mit „Bewegung reduzieren“ wechselt die Seite sofort
 let stile=null,bewegung=null,baut=false;
 Promise.all([...document.querySelectorAll('link[rel=stylesheet]')].map(l=>fetch(l.href).then(r=>r.text()))).then(x=>{const s=new CSSStyleSheet();s.replaceSync(x.join('\n'));stile=s}).catch(()=>{});
-function kopie(){const w=el('div',{class:'geist','aria-hidden':'true'}),s=w.attachShadow({mode:'open'}),h=document.documentElement.cloneNode(false),b=document.body.cloneNode(false);s.adoptedStyleSheets=[stile];h.append(b);const paare=[];
- for(const q of['#kopf','#app','#leiste','#kapsel']){const a=$(q),k=a.cloneNode(true);b.append(k);paare.push([a,k])}
+function kopie(){const i=el('div'),w=el('div',{class:'geist','aria-hidden':'true'},i),s=i.attachShadow({mode:'open'}),h=document.documentElement.cloneNode(false),b=document.body.cloneNode(false);s.adoptedStyleSheets=[stile];h.append(b);const paare=[];
+ for(const q of['#kopf','#buehne','#leiste','#kapsel']){const a=$(q),k=a.cloneNode(true);b.append(k);paare.push([a,k])}
  for(const[a,k]of paare){const A=a.querySelectorAll('*'),K=k.querySelectorAll('*');A.forEach((x,i)=>{const y=K[i];if('value'in x&&x.value!==y.value&&x.type!=='file')y.value=x.value;if(x.checked)y.checked=true;if(y.tagName==='IMG')y.decoding='sync'})}
- s.append(h);return{w,b,rollen:()=>{for(const[a,k]of paare){const K=k.querySelectorAll('*');a.querySelectorAll('*').forEach((x,i)=>{if(x.merk)K[i].scrollTop=x.merk})}}}}
+ s.append(h);return{w,i,b,rollen:()=>{for(const[a,k]of paare){const K=k.querySelectorAll('*');a.querySelectorAll('*').forEach((x,i)=>{if(x.merk)K[i].scrollTop=x.merk})}}}}
 function bewege(tun,ziel=bereich,tab){const R=['start','produkte','rechnungen','belege','spiele'],H=document.documentElement;
  if(baut||!stile||document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches)return tun();
  bewegung?.();const k=document.body.classList,vw=innerWidth,vh=innerHeight,hoch=k.contains('kopf'),teil=vw>=700&&bereich!=='start'&&ziel===bereich,feld=()=>teil?$('#form').hidden?$('#detail'):$('#form'):$('#app'),
@@ -50,20 +50,20 @@ function bewege(tun,ziel=bereich,tab){const R=['start','produkte','rechnungen','
  const e=feld(),rn=e.getBoundingClientRect(),auf=art==='hoch'||art==='runter',kz=fest?parseFloat(getComputedStyle($('#detail')).paddingTop):0,oh=auf?0:kz,
   // Ausschnitt der alten Seite: der Teil, der sich bewegt, hochkant bei Formularen samt Banner
   r=auf&&hoch?{x:0,y:0,w:vw,h:vh}:{x:ra.left,y:ra.top+oh,w:ra.width,h:ra.height-oh},rechts=vw-r.x-r.w,unten=Math.max(0,vh-r.y-r.h),oben=art==='vor'||art==='hoch'||art==='wechsel';
- const zeig=art==='hoch'?['#app','#kopf','#kapsel']:art==='runter'&&hoch?['#app','#leiste']:['#app'];for(const c of g.b.children)c.style.visibility=zeig.includes('#'+c.id)?'':'hidden';
- const ein=(l,t,re=0)=>`inset(${r.y+t}px ${rechts+re}px ${unten}px ${r.x+l}px)`,ein2=(l,re=0)=>`inset(${oh}px ${re}px 0 ${l}px)`,s=Math.round(r.w*.24),hub=vh-Math.min(rn.top,r.y),
-  schleier=el('div',{class:'schleier'}),kante=el('div',{class:'kante'+(auf?' quer':'')}),leiste=$('#leiste'),A=[],lauf=(x,f,o={})=>A.push(x.animate(f,{duration:380,easing:'cubic-bezier(.32,.72,0,1)',fill:'both',...o})),stil=(x,o)=>Object.assign(x.style,o);
- e.classList.add('flaeche');e.style.setProperty('--vx',-rn.left+'px');e.style.setProperty('--vy',-rn.top+'px');e.style.setProperty('--vh',(art==='hoch'&&hoch?rn.top:0)+'px');e.style.zIndex=oben?2:0;g.w.style.zIndex=oben?1:2;
- stil(schleier,auf&&hoch?{inset:'0'}:{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});stil(kante,auf?{left:rn.left+'px',top:(art==='hoch'?rn.top:r.y)-30+'px',width:rn.width+'px'}:{left:r.x-30+'px',top:r.y+'px',height:r.h+'px'});kante.style.zIndex=2;
- if(oben)g.w.after(schleier,kante);else g.w.before(schleier,kante);
- const dunkel=[{opacity:0},{opacity:.52}];
- if(art==='vor'){lauf(g.w,[{transform:'none',clipPath:ein(0,0)},{transform:`translateX(${-s}px)`,clipPath:ein(s,0)}]);lauf(e,[{transform:`translateX(${r.w}px)`,clipPath:ein2(0,r.w)},{transform:'none',clipPath:ein2(0)}]);lauf(schleier,dunkel);lauf(kante,[{transform:`translateX(${r.w}px)`,opacity:0},{opacity:1,offset:.4},{transform:'none',opacity:0}])}
- else if(art==='rueck'){lauf(g.w,[{transform:'none',clipPath:ein(0,0)},{transform:`translateX(${r.w}px)`,clipPath:ein(0,0,r.w)}]);lauf(e,[{transform:`translateX(${-s}px)`,clipPath:ein2(s)},{transform:'none',clipPath:ein2(0)}]);lauf(schleier,[...dunkel].reverse());lauf(kante,[{transform:'none',opacity:0},{opacity:1,offset:.4},{transform:`translateX(${r.w}px)`,opacity:0}])}
- else if(art==='hoch'){stil(g.w,{clipPath:ein(0,0)});lauf(e,[{transform:`translateY(${hub}px)`},{transform:'none'}]);lauf(schleier,dunkel);lauf(kante,[{transform:`translateY(${hub}px)`,opacity:0},{opacity:1,offset:.4},{transform:'none',opacity:0}]);lauf(leiste,hoch?[{transform:`translateY(${hub}px)`},{transform:'none'}]:[{opacity:0},{opacity:1}])}
- else if(art==='runter'){if(kz)e.style.clipPath=`inset(${kz}px 0 0)`;lauf(g.w,[{transform:'none',clipPath:ein(0,0)},{transform:`translateY(${vh-r.y}px)`,clipPath:`inset(${r.y}px ${rechts}px ${unten}px ${r.x}px)`}]);lauf(schleier,[...dunkel].reverse());lauf(kante,[{transform:'none',opacity:0},{opacity:1,offset:.4},{transform:`translateY(${vh-r.y}px)`,opacity:0}]);lauf($('#kapsel'),[{opacity:0},{opacity:1}],{delay:120,duration:240});if(!hoch)lauf($('#kopf'),[{opacity:0},{opacity:1}])}
- else{schleier.remove();kante.remove();stil(g.w,{clipPath:ein(0,0)});lauf(e,[{opacity:0,transform:'translateY(8px)',clipPath:ein2(0)},{opacity:1,transform:'none',clipPath:ein2(0)}],{duration:240})}
+ const zeig=art==='hoch'?['#buehne','#kopf','#kapsel']:art==='runter'&&hoch?['#buehne','#leiste']:['#buehne'];for(const c of g.b.children)c.style.visibility=zeig.includes('#'+c.id)?'':'hidden';
+ const s=Math.round(r.w*.24),hub=vh-Math.min(rn.top,r.y),rahmen=$(teil?'#rechts':'#buehne'),schleier=el('div',{class:'schleier'}),kante=el('div',{class:'kante'+(auf?' quer':'')}),schatten=el('div',{class:'schatten'},schleier,kante),A=[],
+  lauf=(x,f,o={})=>A.push(x.animate(f,{duration:380,easing:'cubic-bezier(.32,.72,0,1)',fill:'both',...o})),x=n=>`translateX(${n}px)`,y=n=>`translateY(${n}px)`,schieb=(e,von,nach)=>lauf(e,[{transform:von},{transform:nach}]),blende=(e,von,nach,o)=>lauf(e,[{opacity:von},{opacity:nach}],o);
+ // Rahmen, Kopie und Schatten stehen fest und schneiden ab, bewegt wird nur, was darin liegt
+ e.classList.add('flaeche');e.style.setProperty('--vx',-rn.left+'px');e.style.setProperty('--vy',-rn.top+'px');e.style.setProperty('--vh',(art==='hoch'&&hoch?rn.top:0)+'px');rahmen.style.zIndex=oben?2:0;if(kz&&art!=='hoch')rahmen.style.clipPath=`inset(${kz}px 0 0)`;
+ g.w.style.zIndex=oben?1:2;g.w.style.clipPath=g.i.style.clipPath=`inset(${r.y}px ${rechts}px ${unten}px ${r.x}px)`;Object.assign(schatten.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});if(oben)g.w.after(schatten);else g.w.before(schatten);
+ if(art!=='wechsel'){blende(schleier,oben?0:.52,oben?.52:0);lauf(kante,[{opacity:0},{opacity:1,offset:.4},{opacity:0}])}
+ if(art==='vor'){schieb(g.i,x(0),x(-s));schieb(e,x(r.w),x(0));schieb(kante,x(r.w-30),x(-30))}
+ else if(art==='rueck'){schieb(g.i,x(0),x(r.w));schieb(e,x(-s),x(0));schieb(kante,x(-30),x(r.w-30))}
+ else if(art==='hoch'){const k=rn.top-r.y-30;schieb(e,y(hub),y(0));schieb(kante,y(k+hub),y(k));if(hoch)schieb($('#leiste'),y(hub),y(0));else blende($('#leiste'),0,1)}
+ else if(art==='runter'){const h=vh-r.y;schieb(g.i,y(0),y(h));schieb(kante,y(-30),y(h-30));blende($('#kapsel'),0,1,{delay:120,duration:240});if(!hoch)blende($('#kopf'),0,1)}
+ else{schatten.remove();lauf(e,[{opacity:0,transform:y(8)},{opacity:1,transform:y(0)}],{duration:240})}
  H.classList.add('vt',art);if(teil)H.classList.add('teil');
- const ende=()=>{if(bewegung!==ende)return;bewegung=null;A.forEach(a=>a.cancel());g.w.remove();schleier.remove();kante.remove();e.classList.remove('flaeche');e.style.zIndex=e.style.clipPath='';H.classList.remove('vt','teil',art)};bewegung=ende;
+ const ende=()=>{if(bewegung!==ende)return;bewegung=null;A.forEach(a=>a.cancel());g.w.remove();schatten.remove();e.classList.remove('flaeche');rahmen.style.zIndex=rahmen.style.clipPath='';H.classList.remove('vt','teil',art)};bewegung=ende;
  Promise.all(A.map(a=>a.finished)).then(ende,()=>{});setTimeout(()=>{if(A.every(a=>a.playState!=='paused'))ende()},1500)}
 // Wer schon tippt, während die Seite noch reinfährt, trifft oft noch ins Leere: Dann ist die Bewegung sofort fertig, und es zählt, was dort jetzt liegt
 document.addEventListener('click',e=>{if(!bewegung||!e.isTrusted||e.target!==document.body&&e.target!==document.documentElement)return;bewegung();const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('button');if(b&&!b.disabled)b.click()});

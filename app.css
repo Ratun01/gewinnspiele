@@ -1,10 +1,11 @@
 :root{color-scheme:dark;--r:env(safe-area-inset-right,0px)}*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
 html,body{height:100%}body{position:relative;scroll-margin-top:env(safe-area-inset-top);scroll-margin-right:env(safe-area-inset-right);background:#0e1319;color:#e9eef4;font:16px/1.4 -apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) 0 0 env(safe-area-inset-left);-webkit-text-size-adjust:100%}
 button,input,textarea{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer;touch-action:manipulation}:focus-visible{outline:2px solid #ffcd6e;outline-offset:2px}
-#app{flex:1;min-height:0;display:flex}section{flex:1;min-width:0;display:flex;flex-direction:column}
+#buehne,#app{flex:1;min-width:0;min-height:0;display:flex}body.start #buehne{display:none}section{flex:1;min-width:0;display:flex;flex-direction:column}
 /* iPhone Duo: Uhrzeit und Akku stehen rechts oben in einer 84 px breiten Leiste. Der Inhalt endet davor, darunter steht in der Leiste die Tab-Leiste (.bar). Hochkant gibt es den Streifen nicht, dann sitzen die Tabs oben im Banner (.kopf) */
 .bar{--r:max(84px,env(safe-area-inset-right,0px))}
-#app{margin-right:var(--r)}.start{padding-right:var(--r)}
+/* #buehne und #rechts schneiden ab, was beim Seitenwechsel seitlich reinfährt: Ragt etwas über den Bildschirm, zoomt das aufgeklappte iPhone raus */
+#buehne{margin-right:var(--r);overflow-x:clip}#rechts{display:contents}@media(min-width:700px){body:not(.home) #rechts{display:flex;flex:1;min-width:0;overflow-x:clip}}.start{padding-right:var(--r)}
 #leiste{position:absolute;z-index:3;top:calc(env(safe-area-inset-top) + 10px);right:10px;display:none;gap:8px}.formular #leiste{display:flex}:is(#leiste,#kapsel,#kopf) svg{width:22px;height:22px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* Tab-Leiste rechts, Zurück direkt darunter. Uhr und WLAN-Symbol enden quer bei 100 px, zugeklappt bei 174 px, bei Telefonat oder Fokus rutschen sie tiefer */
 .formular #kopf,body.start :is(#kopf,#kapsel),.formular #kapsel{display:none}.bar:not(.formular):not(.start) #kopf{position:absolute;z-index:3;top:192px;right:0;width:var(--r);display:flex;flex-direction:column;align-items:center;gap:10px}.bar :is(#titel,#kopf>img,#kopf>.h-rad){display:none}
@@ -93,9 +94,9 @@ dialog.h-ffenster{width:min(380px,calc(100% - 2*max(16px,env(safe-area-inset-rig
 @media(horizontal-viewport-segments:2){.bar.rech #ueb{left:calc(env(viewport-segment-left 1 0,50vw) - env(safe-area-inset-left) + 10px)}}
 dialog.h-jfenster{width:min(460px,calc(100% - 2*max(16px,env(safe-area-inset-right))))}.h-jfenster .h-jahre{margin:0;padding:0;border:0;background:none;box-shadow:none}
 .h-jfenster .h-jahre :is(button,.h-jsumme){padding-left:2px;padding-right:2px}.h-ffenster .h-fj .btn{padding-left:0;padding-right:0;font-size:15px;white-space:nowrap}
-/* Bewegung beim Seitenwechsel (siehe bewege in app.js): .geist ist die Kopie der alten Seite, .flaeche die echte neue, dazwischen ein dunkler Schleier und an der Kante ein Schatten */
+/* Bewegung beim Seitenwechsel (siehe bewege in app.js): .geist ist die Kopie der alten Seite, .flaeche die echte neue, dazwischen in .schatten ein dunkler Schleier und an der Kante ein Schatten. Bewegt wird nur mit transform und opacity: Ein bewegter Zuschnitt (clip-path) läuft am iPhone nicht im selben Takt und lässt eine dunkle Lücke */
 /* sonst zählt die Seite am Rand mit, und das Handy zoomt kurz raus */
-html.vt{overflow:hidden}.geist,.schleier,.kante{position:fixed;pointer-events:none}.geist{inset:0;overflow:hidden}.schleier{z-index:1;background:#000}.kante{width:30px;background:linear-gradient(90deg,#0000,#0009)}.kante.quer{height:30px;background:linear-gradient(#0000,#0009)}
+.geist,.schatten{position:fixed;pointer-events:none;overflow:clip}.geist{inset:0}.schatten{z-index:1}.geist>*,.schleier,.kante{position:absolute;inset:0}.schleier{background:#000}.kante{right:auto;width:30px;background:linear-gradient(90deg,#0000,#0009)}.kante.quer{right:0;bottom:auto;width:auto;height:30px;background:linear-gradient(#0000,#0009)}
 .flaeche{position:relative;background:repeating-linear-gradient(90deg,#ffffff05 0 1px,#0000 1px 3px),linear-gradient(160deg,#2a2f37,#14171c 55%,#1d2127) #1b1f25;background-size:100vw 100vh;background-position:var(--vx,0) var(--vy,0)}.flaeche:before{content:"";position:absolute;z-index:-1;left:0;right:0;bottom:100%;height:var(--vh,0);background:inherit;background-position:var(--vx,0) 0}
 /* Antippen gibt kurz nach */
 @media(prefers-reduced-motion:no-preference){:is(.it,.btn,.h-z,.h-bl,.h-rad,#zurueck,#tabs .h-ic){transition:scale .18s cubic-bezier(.3,1.4,.5,1)}:is(.it,.btn,button.h-z,.h-bl,.h-rad,#zurueck):active{scale:.96}#tabs:not(.zieht) button:active .h-ic{scale:.86}}
