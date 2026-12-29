@@ -1,14 +1,15 @@
+// NAHT trennt die Seitenfläche: rechts davon Kotflügel vorne, links Kotflügel hinten
 // Setzt die Raptor aus Einzelteilen zusammen (Lack, Dekor, Felgen, Reifen, Nerfbars, Tieferlegung). Die Ebenen stecken gepackt in teile.bin, gebaut mit bau/teile.mjs
 'use strict';
 const RAPTOR=(()=>{
-const FASSUNG='1',X0=326,Y0=210,B=784,H=526,LACK=['seite','kvorn','khinten'],CM=10/2.38,ZOLL=5.2;
+const FASSUNG='2',X0=326,Y0=210,B=784,H=526,LACK=['seite','kvorn','khinten'],NAHT=604,CM=10/2.38,ZOLL=5.2;
 // Beim Antippen einer Felge kommen Größe und Profil automatisch mit, danach frei umstellbar
 const FELGE={serie:{groesse:'original',reifen:'gelaende'},dwt:{groesse:'original',reifen:'gelaende'},vbw:{groesse:'18',reifen:'strasse'},ss:{groesse:'18',reifen:'strasse'}};
 // Größe: Reifen vorne und hinten außen in Zoll, dazu die Felgen
 const GROESSE={original:[22,20,10,9],18:[18,18,10,10]};
 const STD={haube:'#17181a',deckel:'#17181a',felge:'#0f1011',ring:'#0f1011',sitz:'#1f2022',rahmen:'#2a2b2d',rohr:'#17181a',netz:'#17181a'};
 const DEKOR={ohne:'Ohne',streifen:'Streifen',splitter:'Splitter',riss:'Riss',linien:'Linien'};
-const voll=(b={},farbe)=>({modell:'facelift',felge:'serie',groesse:'original',reifen:'gelaende',tief:0,nerf:'original',dekor:'ohne',d1:'#ffffff',d2:'#111214',...b,farben:{seite:farbe,kvorn:farbe,khinten:farbe,...STD,...b.farben}});
+const voll=(b={},farbe)=>({modell:'facelift',felge:'serie',groesse:'original',reifen:'gelaende',tief:0,nerf:'original',dekor:'ohne',d1:'#ffffff',d2:'#111214',...b,farben:{kvorn:b.farben?.seite||farbe,khinten:farbe,...STD,...b.farben}});
 
 let V=null,D=null,holt=null;const M=new Map();
 // Aus dem Netz, danach aus dem Gerätespeicher, damit der Baukasten auch in der Garage ohne Empfang geht
@@ -32,16 +33,16 @@ async function male(b,farbe,weite=2,kasten=[X0,Y0,B,H]){await lade();const k=vol
  const neu=()=>{const c=document.createElement('canvas');c.width=Math.round(kasten[2]*weite);c.height=Math.round(kasten[3]*weite);return c.getContext('2d')},z=neu(),grund=c=>c.setTransform(weite,0,0,weite,-kasten[0]*weite,-kasten[1]*weite);
  // hilf ist so groß wie eine Ebene, damit das Einfärben unabhängig vom Ausschnitt bleibt
  const h=document.createElement('canvas'),hx=h.getContext('2d'),leg=(c,l)=>l&&c.drawImage(l.c,l.x,l.y,l.c.width/2,l.c.height/2);
- const teil=(n,f)=>{const l=L[n];if(!l)return;h.width=l.c.width;h.height=l.c.height;hx.drawImage(l.c,0,0);hx.globalCompositeOperation='source-in';hx.fillStyle=f;hx.fillRect(0,0,h.width,h.height);z.drawImage(h,l.x,l.y,h.width/2,h.height/2)};
+ const teil=(n,f,links)=>{const l=L[n];if(!l)return;h.width=l.c.width;h.height=l.c.height;hx.drawImage(l.c,0,0);hx.globalCompositeOperation='source-in';hx.fillStyle=f;hx.fillRect(0,0,h.width,h.height);if(links){hx.globalCompositeOperation='source-atop';hx.fillStyle=links;hx.fillRect(0,0,(NAHT-l.x)*2,h.height)}z.drawImage(h,l.x,l.y,h.width/2,h.height/2)};
  const dv=(22-vorn)*ZOLL,dh=(20-hinten)*ZOLL,yv=dv+k.tief*CM,yh=dh+k.tief*CM,s=(yv-yh)/538,sv=(yh+s*194-dh)/194;
  grund(z);z.transform(1,sv,0,1,0,dh-sv*446);leg(z,L['s-schwinge_licht']);
- grund(z);z.transform(1,s,0,1,0,yh-s*446);for(const t of[...LACK,'haube','deckel','sitz','rahmen'])teil(mo+'_'+t,k.farben[t]);
+ grund(z);z.transform(1,s,0,1,0,yh-s*446);for(const t of[...LACK,'haube','deckel','sitz','rahmen'])t==='seite'?teil(mo+'_seite',k.farben.kvorn,k.farben.khinten):teil(mo+'_'+t,k.farben[t]);
  if(k.dekor!=='ohne'){const P=muster(k.dekor,k.modell);for(const t of LACK){const l=L[`${mo}_${t}_d`];h.width=l.c.width;h.height=l.c.height;for(const[p,f,w,x=0,y=0,spitz]of P){hx.setTransform(2,0,0,2,(x-l.x)*2,(y-l.y)*2);const q=new Path2D(p);if(w){hx.strokeStyle=k['d'+f];hx.lineWidth=w;hx.lineJoin='miter';hx.miterLimit=4;hx.stroke(q)}else{hx.fillStyle=k['d'+f];hx.fill(q)}}hx.setTransform(1,0,0,1,0,0);hx.globalCompositeOperation='destination-in';hx.drawImage(l.c,0,0);z.drawImage(h,l.x,l.y,h.width/2,h.height/2)}}
  leg(z,L[mo+'_licht']);teil(ne+'_netz',k.farben.netz);teil(ne+'_rohr',k.farben.rohr);leg(z,L[ne+'_licht']);
  for(const[ab,gr,dy,x,y,ma,ra]of[[320,hinten,dh,446,621,fh/9,55],[720,vorn,dv,984,611,fv/10,62]]){z.save();grund(z);z.transform(1,0,0,1,0,dy);z.beginPath();z.rect(ab,Y0,400,540);z.clip();leg(z,L[rei(gr)]);z.beginPath();z.arc(x,y,ra*ma+1,0,7);z.strokeStyle='rgba(0,0,0,.45)';z.lineWidth=3;z.stroke();z.transform(ma,0,0,ma,x-ma*x,y-ma*y);teil(fe+'_felge',k.farben.felge);teil(fe+'_ring',k.farben.ring);leg(z,L[fe+'_licht']);leg(z,L[fe+'_text']);z.restore()}
  return z.canvas}
 
 // Das fertige Bild der Startseite liegt im Gerätespeicher und steht beim nächsten Öffnen sofort da
-const url={};async function bild(q){const x=quad(q),m=JSON.stringify([FASSUNG,x.farbe,x.bau||{}]);if(url[q]?.m===m)return false;let a=await DB.geraet('raptorbild-'+q);if(a?.marke!==m){const c=await male(x.bau,x.farbe),l=await new Promise(ok=>c.toBlob(ok,'image/png'));a={marke:m,daten:await l.arrayBuffer()};DB.geraet('raptorbild-'+q,a).catch(()=>{})}
+const url={};async function bild(q){const x=quad(q),m=JSON.stringify([FASSUNG,2,x.farbe,x.bau||{}]);if(url[q]?.m===m)return false;let a=await DB.geraet('raptorbild-'+q);if(a?.marke!==m){const c=await male(x.bau,x.farbe),l=await new Promise(ok=>c.toBlob(ok,'image/png'));a={marke:m,daten:await l.arrayBuffer()};DB.geraet('raptorbild-'+q,a).catch(()=>{})}
  const alt=url[q]?.u;url[q]={m,u:URL.createObjectURL(new Blob([a.daten],{type:'image/png'}))};if(alt)setTimeout(()=>URL.revokeObjectURL(alt),4000);return true}
 return{male,bild,lade,voll,url:q=>url[q]?.u||'',FELGE,GROESSE,DEKOR,STD}})();
