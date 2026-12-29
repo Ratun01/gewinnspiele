@@ -19,7 +19,9 @@ const liste=async(token,pfad)=>{try{return new Map((await ruf(token,pfad)).filte
 let Z=null,laeuft=null,nochmal=false,zuletzt=null,problem='',ruhe=0,buchzeit=0;const horcher={neu:()=>{},buch:()=>{},fortschritt:()=>{},stand:()=>{}};
 async function start(){Z=await DB.geraet('zugang')||null;return!!Z}
 // Prüft Schlüssel und Passwort am vorhandenen Datenspeicher. Hier wird nie einer angelegt, sonst käme der Ratun Hub nicht mehr an seine Daten
-async function verbinde(token,passwort){const kopf=JSON.parse((await lies(token,'kopf.json')).text),key=await ableiten(passwort,kopf);try{await auf(key,'kopf.json',JSON.stringify(kopf.probe))}catch{throw new Fehler('passwort','Das Passwort stimmt nicht.')}Z={token,key};await DB.geraet('zugang',Z);await DB.geraet('sha','');problem=''}
+async function verbinde(token,passwort){let u=null;if(UMZUG.ist(token)){u=await UMZUG.oeffne('raptor',token,passwort);token=u.token}const kopf=JSON.parse((await lies(token,'kopf.json')).text),key=await ableiten(passwort,kopf);try{await auf(key,'kopf.json',JSON.stringify(kopf.probe))}catch{throw new Fehler('passwort','Das Passwort stimmt nicht.')}Z={token,key};await DB.geraet('zugang',Z);await DB.geraet('sha','');problem='';if(u){if(u.gemini)await DB.geraet('gemini',u.gemini);UMZUG.leere()}}
+// Für ein neues Symbol oder Handy. Vorher muss alles oben sein, sonst ginge Eingetragenes mit dem alten Symbol verloren
+async function umzug(){await lauf();if(await DB.geraet('offen'))throw new Fehler('offen',problem||'Der Abgleich läuft noch. Bitte gleich noch einmal.');return UMZUG.packe('raptor',Z.key,JSON.parse((await lies(Z.token,'kopf.json')).text),{token:Z.token,gemini:await DB.geraet('gemini')||''})}
 
 async function daten(){let neu=0;for(let v=0;;v++){if(v>5)throw new Fehler('konflikt','Das andere Gerät speichert gerade. Der Abgleich läuft gleich noch einmal.');
   const da=(await liste(Z.token,'raptor')).get('daten.enc');let sha=da;
@@ -43,4 +45,4 @@ async function buch(){const da=await liste(Z.token,ORDNER),kopf=ORDNER+'/buch.en
 // Ein Durchlauf nach dem anderen. Kommt währenddessen eine Änderung, läuft er danach noch einmal
 function lauf(){if(!Z)return Promise.resolve(false);if(laeuft){nochmal=true;return laeuft}return laeuft=(async()=>{try{let f;do{nochmal=false;f=null;try{const n=await daten();if(n)horcher.neu(n)}catch(e){f=e}}while(nochmal);if(f)throw f;zuletzt=new Date();problem='';if(Date.now()-buchzeit>6e5){await buch();buchzeit=Date.now()}return true}catch(e){problem=e.name==='OperationError'?'Die Daten lassen sich mit diesem Passwort nicht öffnen.':e.message||'Der Abgleich hat nicht geklappt.';return false}finally{laeuft=null;horcher.stand()}})()}
 let uhr;const bald=()=>{clearTimeout(uhr);uhr=setTimeout(lauf,900)};
-return{start,verbinde,lauf,bald,horcher,Fehler,verbunden:()=>!!Z,stand:()=>!Z?'':problem||(zuletzt?`Abgeglichen um ${zuletzt.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr`:'Wird abgeglichen …'),fehler:()=>problem,pause:n=>ruhe=n}})();
+return{start,verbinde,umzug,lauf,bald,horcher,Fehler,verbunden:()=>!!Z,stand:()=>!Z?'':problem||(zuletzt?`Abgeglichen um ${zuletzt.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr`:'Wird abgeglichen …'),fehler:()=>problem,pause:n=>ruhe=n}})();

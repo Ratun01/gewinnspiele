@@ -49,3 +49,4 @@ body:not(.seite):after{content:"";position:fixed;left:0;right:0;bottom:0;height:
 #app.start>.links{flex:1.15}#app.start>.rechts{flex:1}.start .quad{margin:auto 0;width:100%}.rechts>.bild{align-self:center}.nm .rechts>.bild{width:min(100%,calc((100dvh - 316px)*var(--ar)))}.buch .rechts>.bild{width:min(100%,calc((100dvh - 100px)*var(--ar)))}}
 @media(min-width:1150px){#app{max-width:1500px;padding-left:34px}#app>.links{flex-basis:390px}}
 @media(prefers-reduced-motion:no-preference){.kn,.li,.mess,.rund,#tabs button{transition:scale .15s}:is(.kn,.li,.mess,.rund):active{scale:.97}}
+.umzug{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:8px;line-height:1.4}
