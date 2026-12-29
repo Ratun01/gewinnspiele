@@ -28,21 +28,45 @@ CREATOR.quelle=()=>({G:spiele(),P:waren(),B:belege(),R:rechnungen(),F:firmen()})
 const augezeig=()=>HUB.auge($('#auge'));
 const sichtschutz=()=>{const neu=!CREATOR.an;try{neu?localStorage.creator='1':localStorage.removeItem('creator')}catch{}CREATOR.setze(neu);augezeig();startseite();msg(neu?'Sensibles ist verdeckt':'Alles ist wieder zu sehen')};
 const wege={logo:'hub-logo-glanz.png',rad:e=>optionen(e.currentTarget),belege:()=>BELEG.offen(waren(),spiele(),belege()).length,rechnungen:()=>rechnungen().filter(RECHNUNG.istSpaet).length,link:u=>geh(u),label:(p,art,n=1)=>{const da=istP(p.id)?p.label:sicht(p,n).label,w=L.has(labelid(p.id,n));return[(w||da)&&el('div',{class:'r'},el('span',{},'Label'),el('span',{},w?'wartet auf den PC':da.split('/').pop())),labelknopf(p,art,n)]},fotos:p=>fotozeilen(p),egal:labelegal,bereich:b=>bewege(()=>gehe(b),b,true),spiel:(id,n)=>bewege(()=>{if(springe('spiele',id)&&n){nr=n;detail()}},'spiele'),produkt:(id,teil)=>bewege(()=>{if(springe('produkte',id)&&teil)formular(id,teil)},'produkte')};
-// Bewegung beim Seitenwechsel: tun() baut die neue Seite, der Browser schiebt sie über das Bild der alten. Tiefer rein kommt von rechts, zurück geht nach rechts weg, Formulare kommen von unten
-// ziel: Bereich, in den es geht. Aufgeklappt bleibt die Liste links stehen, solange es derselbe ist. Ohne Unterstützung oder mit „Bewegung reduzieren“ wechselt die Seite wie früher sofort
-let imBild=null;
-function bewege(tun,ziel=bereich,tab){const R=['start','produkte','rechnungen','belege','spiele'],h=document.documentElement;
- if(imBild==='baut'||!document.startViewTransition||document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches)return tun();
- const lage_=()=>({f:!$('#form').hidden,b:bereich,id:akt,t:spur.length}),v=lage_(),teil=innerWidth>=700&&bereich!=='start'&&ziel===bereich;
- const grund=()=>{for(const q of['#app','#detail','#form']){const e=$(q),r=e.getBoundingClientRect();e.style.setProperty('--vx',-r.left+'px');e.style.setProperty('--vy',-r.top+'px')}};
- h.classList.remove('vor','rueck','hoch','runter','wechsel');h.classList.add('vt');h.classList.toggle('teil',teil);grund();
- const lauf=imBild=document.startViewTransition(()=>{const vorher=imBild;imBild='baut';try{tun()}finally{imBild=vorher}const n=lage_();grund();
-  const art=n.f!==v.f?n.f?'hoch':'runter':tab?R.indexOf(n.b)===R.indexOf(v.b)?n.t<v.t||v.id?'rueck':'':R.indexOf(n.b)>R.indexOf(v.b)?'vor':'rueck':n.t>v.t?'vor':n.t<v.t?'rueck':n.id!==v.id||n.b!==v.b?'wechsel':'';
-  if(art)h.classList.add(art);else lauf.skipTransition()});
- lauf.ready.catch(()=>{});lauf.finished.catch(()=>{}).finally(()=>{if(imBild===lauf){imBild=null;h.classList.remove('vt','teil','vor','rueck','hoch','runter','wechsel')}});
- return lauf.updateCallbackDone}
-// Auf der Seite kommt ein Tippen mitten in der Bewegung nur beim Hintergrund an: Bewegung abkürzen und an das weitergeben, was unter dem Finger liegt
-document.documentElement.addEventListener('click',e=>{if(e.target.closest('button,input,a,dialog')||!e.isTrusted||!imBild||imBild==='baut')return;const l=imBild;l.skipTransition();l.finished.catch(()=>{}).then(()=>{const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('button');if(b&&!b.disabled)b.click()})});
+// Bewegung beim Seitenwechsel: Vor dem Umbau wird die alte Seite kopiert, dann baut tun() die neue, und beide werden übereinander verschoben. Tiefer rein kommt von rechts, zurück geht nach rechts weg, Formulare kommen von unten
+// Die Kopie liegt in einem Schattenbaum mit denselben Stilen, so stören sich doppelte ids nicht. Die View Transitions des Browsers zeichnen in WebKit falsch (Startseite versetzt, Knöpfe überdeckt), deshalb von Hand
+// ziel: Bereich, in den es geht. Aufgeklappt bleibt die Liste links stehen, solange es derselbe ist. Mit „Bewegung reduzieren“ wechselt die Seite sofort
+let stile=null,bewegung=null,baut=false;
+Promise.all([...document.querySelectorAll('link[rel=stylesheet]')].map(l=>fetch(l.href).then(r=>r.text()))).then(x=>{const s=new CSSStyleSheet();s.replaceSync(x.join('\n'));stile=s}).catch(()=>{});
+function kopie(){const w=el('div',{class:'geist','aria-hidden':'true'}),s=w.attachShadow({mode:'open'}),h=document.documentElement.cloneNode(false),b=document.body.cloneNode(false);s.adoptedStyleSheets=[stile];h.append(b);const paare=[];
+ for(const q of['#kopf','#app','#leiste','#kapsel']){const a=$(q),k=a.cloneNode(true);b.append(k);paare.push([a,k])}
+ for(const[a,k]of paare){const A=a.querySelectorAll('*'),K=k.querySelectorAll('*');A.forEach((x,i)=>{const y=K[i];if('value'in x&&x.value!==y.value&&x.type!=='file')y.value=x.value;if(x.checked)y.checked=true;if(y.tagName==='IMG')y.decoding='sync'})}
+ s.append(h);return{w,b,rollen:()=>{for(const[a,k]of paare){const K=k.querySelectorAll('*');a.querySelectorAll('*').forEach((x,i)=>{if(x.merk)K[i].scrollTop=x.merk})}}}}
+function bewege(tun,ziel=bereich,tab){const R=['start','produkte','rechnungen','belege','spiele'],H=document.documentElement;
+ if(baut||!stile||document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches)return tun();
+ bewegung?.();const k=document.body.classList,vw=innerWidth,vh=innerHeight,hoch=k.contains('kopf'),teil=vw>=700&&bereich!=='start'&&ziel===bereich,feld=()=>teil?$('#form').hidden?$('#detail'):$('#form'):$('#app'),
+  v={f:!$('#form').hidden,b:bereich,id:akt,t:spur.length},ra=feld().getBoundingClientRect(),rollt=[...document.querySelectorAll('#app *')].filter(e=>e.scrollTop>0);
+ rollt.forEach(e=>e.merk=e.scrollTop);const g=kopie(),rollen=g.rollen;document.body.append(g.w);rollen();rollt.forEach(e=>delete e.merk);
+ // Bei den Rechnungen steht aufgeklappt über beiden Seiten die Kopfzeile mit den Beträgen. Sie bleibt stehen, bewegt wird nur, was darunter liegt
+ const fest=teil&&getComputedStyle($('#ueb')).position==='absolute';
+ baut=true;try{tun()}catch(e){g.w.remove();throw e}finally{baut=false}
+ const n={f:!$('#form').hidden,b:bereich,id:akt,t:spur.length},art=n.f!==v.f?n.f?'hoch':'runter':tab&&n.b!==v.b?R.indexOf(n.b)>R.indexOf(v.b)?'vor':'rueck':n.t>v.t?'vor':n.t<v.t?'rueck':n.id!==v.id||n.b!==v.b?'wechsel':'';
+ if(!art){g.w.remove();return}
+ const e=feld(),rn=e.getBoundingClientRect(),auf=art==='hoch'||art==='runter',kz=fest?parseFloat(getComputedStyle($('#detail')).paddingTop):0,oh=auf?0:kz,
+  // Ausschnitt der alten Seite: der Teil, der sich bewegt, hochkant bei Formularen samt Banner
+  r=auf&&hoch?{x:0,y:0,w:vw,h:vh}:{x:ra.left,y:ra.top+oh,w:ra.width,h:ra.height-oh},rechts=vw-r.x-r.w,unten=Math.max(0,vh-r.y-r.h),oben=art==='vor'||art==='hoch'||art==='wechsel';
+ const zeig=art==='hoch'?['#app','#kopf','#kapsel']:art==='runter'&&hoch?['#app','#leiste']:['#app'];for(const c of g.b.children)c.style.visibility=zeig.includes('#'+c.id)?'':'hidden';
+ const ein=(l,t,re=0)=>`inset(${r.y+t}px ${rechts+re}px ${unten}px ${r.x+l}px)`,ein2=(l,re=0)=>`inset(${oh}px ${re}px 0 ${l}px)`,s=Math.round(r.w*.24),hub=vh-Math.min(rn.top,r.y),
+  schleier=el('div',{class:'schleier'}),kante=el('div',{class:'kante'+(auf?' quer':'')}),leiste=$('#leiste'),A=[],lauf=(x,f,o={})=>A.push(x.animate(f,{duration:380,easing:'cubic-bezier(.32,.72,0,1)',fill:'both',...o})),stil=(x,o)=>Object.assign(x.style,o);
+ e.classList.add('flaeche');e.style.setProperty('--vx',-rn.left+'px');e.style.setProperty('--vy',-rn.top+'px');e.style.setProperty('--vh',(art==='hoch'&&hoch?rn.top:0)+'px');e.style.zIndex=oben?2:0;g.w.style.zIndex=oben?1:2;
+ stil(schleier,auf&&hoch?{inset:'0'}:{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});stil(kante,auf?{left:rn.left+'px',top:(art==='hoch'?rn.top:r.y)-30+'px',width:rn.width+'px'}:{left:r.x-30+'px',top:r.y+'px',height:r.h+'px'});kante.style.zIndex=2;
+ if(oben)g.w.after(schleier,kante);else g.w.before(schleier,kante);
+ const dunkel=[{opacity:0},{opacity:.52}];
+ if(art==='vor'){lauf(g.w,[{transform:'none',clipPath:ein(0,0)},{transform:`translateX(${-s}px)`,clipPath:ein(s,0)}]);lauf(e,[{transform:`translateX(${r.w}px)`,clipPath:ein2(0,r.w)},{transform:'none',clipPath:ein2(0)}]);lauf(schleier,dunkel);lauf(kante,[{transform:`translateX(${r.w}px)`,opacity:0},{opacity:1,offset:.4},{transform:'none',opacity:0}])}
+ else if(art==='rueck'){lauf(g.w,[{transform:'none',clipPath:ein(0,0)},{transform:`translateX(${r.w}px)`,clipPath:ein(0,0,r.w)}]);lauf(e,[{transform:`translateX(${-s}px)`,clipPath:ein2(s)},{transform:'none',clipPath:ein2(0)}]);lauf(schleier,[...dunkel].reverse());lauf(kante,[{transform:'none',opacity:0},{opacity:1,offset:.4},{transform:`translateX(${r.w}px)`,opacity:0}])}
+ else if(art==='hoch'){stil(g.w,{clipPath:ein(0,0)});lauf(e,[{transform:`translateY(${hub}px)`},{transform:'none'}]);lauf(schleier,dunkel);lauf(kante,[{transform:`translateY(${hub}px)`,opacity:0},{opacity:1,offset:.4},{transform:'none',opacity:0}]);lauf(leiste,hoch?[{transform:`translateY(${hub}px)`},{transform:'none'}]:[{opacity:0},{opacity:1}])}
+ else if(art==='runter'){if(kz)e.style.clipPath=`inset(${kz}px 0 0)`;lauf(g.w,[{transform:'none',clipPath:ein(0,0)},{transform:`translateY(${vh-r.y}px)`,clipPath:`inset(${r.y}px ${rechts}px ${unten}px ${r.x}px)`}]);lauf(schleier,[...dunkel].reverse());lauf(kante,[{transform:'none',opacity:0},{opacity:1,offset:.4},{transform:`translateY(${vh-r.y}px)`,opacity:0}]);lauf($('#kapsel'),[{opacity:0},{opacity:1}],{delay:120,duration:240});if(!hoch)lauf($('#kopf'),[{opacity:0},{opacity:1}])}
+ else{schleier.remove();kante.remove();stil(g.w,{clipPath:ein(0,0)});lauf(e,[{opacity:0,transform:'translateY(8px)',clipPath:ein2(0)},{opacity:1,transform:'none',clipPath:ein2(0)}],{duration:240})}
+ H.classList.add('vt',art);if(teil)H.classList.add('teil');
+ const ende=()=>{if(bewegung!==ende)return;bewegung=null;A.forEach(a=>a.cancel());g.w.remove();schleier.remove();kante.remove();e.classList.remove('flaeche');e.style.zIndex=e.style.clipPath='';H.classList.remove('vt','teil',art)};bewegung=ende;
+ Promise.all(A.map(a=>a.finished)).then(ende,()=>{});setTimeout(()=>{if(A.every(a=>a.playState!=='paused'))ende()},1500)}
+// Wer schon tippt, während die Seite noch reinfährt, trifft oft noch ins Leere: Dann ist die Bewegung sofort fertig, und es zählt, was dort jetzt liegt
+document.addEventListener('click',e=>{if(!bewegung||!e.isTrusted||e.target!==document.body&&e.target!==document.documentElement)return;bewegung();const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('button');if(b&&!b.disabled)b.click()});
 // Zurück führt immer dahin, wo man herkam: spur sind die Orte davor, der erste ist die Startseite
 let spur=[];const springe=(b,id)=>{const da=bereich==='start'?[{b:'start'}]:[...spur,{b:bereich,id:akt,nr}];if(!gehe(b)||!M(id).has(id))return false;spur=da;oeffne(id,true);return true},
  zurueck=()=>{const z=spur.at(-1),davor=spur.slice(0,-1);if(gehe(z.b)&&z.id&&M(z.id).has(z.id)){spur=davor;oeffne(z.id,true);nr=z.nr;detail()}},
@@ -55,7 +79,7 @@ function tabs(){const nav=$('#tabs');if(nav.classList.contains('zieht'))return;c
  const da=bereich==='start';$('#titel b').textContent=da?'Gude Ratun':$('#liste h1').textContent;$('#titel small').textContent=da?new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})+', '+(T.length?T.length===1?'1 Sache zu tun':T.length+' Sachen zu tun':'alles erledigt'):''}
 // Menü am Zahnrad: geht direkt darunter auf und schließt sich nach jedem Griff
 function optionen(rad){const d=$('#optionen'),b=rad.getBoundingClientRect();d.style.top=b.bottom+8+'px';d.style.right=innerWidth-b.right+'px';d.style.left='auto';d.showModal();d.focus()}
-function startseite(){const h=$('#home'),r=h.querySelector('.h-roll'),y=h.scrollTop,z=r?.scrollTop||0;h.replaceChildren(HUB.start(spiele(),waren(),wege));h.scrollTop=y;h.querySelector('.h-roll').scrollTop=z}
+function startseite(){const h=$('#home'),r=h.querySelector('.h-roll'),y=h.scrollTop,z=r?.scrollTop||0;h.replaceChildren(HUB.start(spiele(),waren(),wege));h.querySelectorAll('img').forEach(i=>i.decoding='sync');h.scrollTop=y;h.querySelector('.h-roll').scrollTop=z}
 function produktliste(){const S=spiele(),q=$('#such').value.trim().toLowerCase(),z=HUB.zahlen(waren(),S),k=(n,t,c)=>el('div',{class:'k '+c},el('b',{},String(n)),t),l=waren().filter(p=>!q||JSON.stringify([p.name,HUB.inhalt(HUB.zeilen(p)),p.paket,p.firma,p.agentur,p.kontakt,p.notiz,p.rechnung]).toLowerCase().includes(q)).sort((a,b)=>(b.eingang||'').localeCompare(a.eingang||''));
  $('#ueb').replaceChildren(k(z.studio,'im Studio','laufende'),k(z.zurueck,'zurück','offene'),k(z.klaeren,'klären','offene'));
  $('#eintraege').replaceChildren(...l.map(p=>{const s=HUB.stand(p,S);return el('button',{class:'it'+(p.id===akt?' on':''),onclick:()=>bewege(()=>oeffne(p.id))},el('b',{},HUB.titel(p)),HUB.zeilen(p).length>0&&el('span',{class:'mu'},HUB.inhalt(HUB.zeilen(p))),el('span',{class:'mu'},[p.firma,dat(p.eingang)].filter(Boolean).join(', ')),s.v==='studio'&&el('span',{class:p.vereinbarung?'mu':'mu todo'},HUB.vereinbart(p)==='Nicht eingetragen'?'Vereinbarung nicht eingetragen':HUB.vereinbart(p)),HUB.chips(p,S,s.text,s.f,unterwegs(p,S),fotosweg(p.id).length))}),...(l.length?[]:[el('p',{class:'mu'},q?'Nichts gefunden.':'Noch keine Produkte. Mit dem Plus trägst du das erste ein.')]))}
@@ -114,12 +138,15 @@ function rechnungform(id,vor){if(!$('#form').hidden)return;const alt=id?structur
  $('#form').replaceChildren(el('div',{class:'oben'},el('header',{},el('button',{class:'link',onclick:()=>{if(f.stand()===anfang||confirm('Eingaben verwerfen?'))bewege(schluss)}},'Abbrechen'),el('h2',{},alt?'Bearbeiten':A?'Neues Angebot':'Neue Rechnung'),sichern)),el('div',{class:'rest'},f.knoten,el('div',{class:'card h-ab'},el('h3',{},'Betrag'),f.summe),el('div',{class:'reihe ende'},el('button',{class:'btn',onclick:()=>$('#ab').click()},'Abbrechen'),el('button',{class:'btn p',onclick:()=>$('#ok').click()},'Sichern'))));
  $('#detail').hidden=true;$('#form').hidden=false;document.body.classList.add('formular','zeigt')}
 // Wischen über die Tabs: Das Feld läuft unter dem Finger mit, beim Loslassen geht der Bereich darunter auf. Weit neben der Leiste losgelassen passiert nichts
-{const nav=$('#tabs');let zug=null,ende=-1e9;
- const wo=e=>{const quer=document.body.classList.contains('kopf'),b=[...nav.querySelectorAll('button')],a=b[0].getBoundingClientRect(),r=nav.getBoundingClientRect(),n=(quer?(e.clientX-a.left)/a.width:(e.clientY-a.top)/a.height)-.5,ab=quer?Math.max(r.top-e.clientY,e.clientY-r.bottom):Math.max(r.left-e.clientX,e.clientX-r.right);return{b,n:Math.min(b.length-1,Math.max(0,n)),weg:ab>70||n<-1.5||n>b.length+.5}};
- const schluss=los=>{if(!zug)return;const{zieht,ziel}=zug;zug=null;if(!zieht)return;ende=performance.now();nav.classList.remove('zieht');if(los&&ziel&&ziel!==bereich)nav.querySelector(`[data-b="${ziel}"]`).click();else tabs()};
+// Der Finger setzt nur das Ziel, bewegt wird im Takt des Bildschirms und nur über translate. Gemessen wird einmal am Anfang, sonst ruckelt es am iPhone
+{const nav=$('#tabs'),feld=$('#gleit');let zug=null,ende=-1e9;
+ const lauf=t=>{const z=zug;if(!z?.zieht)return;const d=z.soll-z.ist;z.ist=Math.abs(d)<.001?z.soll:z.ist+d*(1-Math.exp(-Math.min(50,t-(z.t||t-16))/28));z.t=t;const px=(z.ist*z.schritt).toFixed(2)+'px';feld.style.translate=z.quer?px:'0 '+px;requestAnimationFrame(lauf)};
+ const beginn=z=>{const r=nav.getBoundingClientRect();z.b=[...nav.querySelectorAll('button')];const a=z.b[0].getBoundingClientRect();Object.assign(z,{zieht:true,r,quer:document.body.classList.contains('kopf'),start:z.b.findIndex(x=>x.dataset.b===bereich)});z.schritt=z.quer?a.width:a.height;z.null0=z.quer?a.left:a.top;z.ist=z.soll=z.i=z.start;nav.setPointerCapture(z.id);nav.classList.add('zieht');requestAnimationFrame(lauf)};
+ const schluss=los=>{if(!zug)return;const z=zug;zug=null;if(!z.zieht)return;ende=performance.now();const ziel=los&&z.ziel!==undefined&&z.ziel!==z.start?z.b[z.ziel]:null;nav.style.setProperty('--n',ziel?z.ziel:z.start);nav.classList.remove('zieht');feld.style.translate='';if(ziel)nav.querySelector(`[data-b="${ziel.dataset.b}"]`).click();else tabs()};
  nav.addEventListener('pointerdown',e=>{if(e.isPrimary&&!e.button)zug={id:e.pointerId,x:e.clientX,y:e.clientY}});
- nav.addEventListener('pointermove',e=>{if(!zug||e.pointerId!==zug.id)return;if(!zug.zieht){if(Math.hypot(e.clientX-zug.x,e.clientY-zug.y)<8)return;zug.zieht=true;nav.setPointerCapture(e.pointerId);nav.classList.add('zieht')}
-  const{b,n,weg}=wo(e),i=weg?b.findIndex(x=>x.dataset.b===bereich):Math.round(n);zug.ziel=weg?null:b[i].dataset.b;nav.style.setProperty('--n',weg?i:n);b.forEach((x,j)=>x.classList.toggle('an',j===i))});
+ nav.addEventListener('pointermove',e=>{const z=zug;if(!z||e.pointerId!==z.id)return;if(!z.zieht){if(Math.hypot(e.clientX-z.x,e.clientY-z.y)<8)return;beginn(z)}
+  const n=((z.quer?e.clientX:e.clientY)-z.null0)/z.schritt-.5,r=z.r,ab=z.quer?Math.max(r.top-e.clientY,e.clientY-r.bottom):Math.max(r.left-e.clientX,e.clientX-r.right),weg=ab>70||n<-1.5||n>z.b.length+.5;
+  z.soll=weg?z.start:Math.min(z.b.length-1,Math.max(0,n));z.ziel=weg?undefined:Math.round(z.soll);const i=weg?z.start:z.ziel;if(i!==z.i){z.b[z.i].classList.remove('an');z.b[i].classList.add('an');z.i=i}});
  nav.addEventListener('pointerup',e=>{if(zug&&e.pointerId===zug.id)schluss(true)});nav.addEventListener('pointercancel',()=>schluss(false));nav.addEventListener('lostpointercapture',e=>{if(e.target===nav)schluss(false)});
  // Nach dem Wischen schickt der Browser manchmal noch ein Antippen hinterher
  nav.addEventListener('click',e=>{if(e.isTrusted&&performance.now()-ende<300){e.stopPropagation();e.preventDefault()}},true)}
