@@ -11,12 +11,16 @@ let kette=Promise.resolve(),zahl=0,danach=()=>{};const nach=f=>{const p=kette.th
 const stempel=id=>{const a=M.get(id)?.geaendert,n=jetzt();return a&&a>=n?new Date(Date.parse(a)+1).toISOString():n};
 // Startwerte. Bei der MT-07 gelten für den Motor Yamahas Angaben aus dem MT-07-Handbuch, für alles andere die der Raptor
 // Monate 0 heißt: ohne feste Frist, die App zeigt nur, wann es zuletzt war (Ratuns Wunsch bei der Kette)
-const START=[['oel','Ölwechsel',12,'oel',1],['filter','Ölfilter',12,'filter',1],['kette','Kette reinigen und schmieren',0,''],['satz','Kettensatz wechseln',0,''],['luft','Luftfilter reinigen',6,'',1],['bremsen','Bremsen prüfen',6,'gelenke'],['fett','Fahrwerk abschmieren',6,'gelenke'],['bremsfl','Bremsflüssigkeit',24,'bremsfl'],['kuehl','Kühlflüssigkeit',24,'kuehl',1],['schlauch','Bremsschläuche',48,'schlauch'],['tuev','TÜV',24,'']];
-const grund=()=>[{id:'quad-r7',art:'quad',quad:'r7',name:'Raptor 700',farbe:'#ff3b3b'},{id:'quad-mt',art:'quad',quad:'mt',name:'Raptor MT-07',farbe:'#dce04a'},...['r7','mt'].flatMap(q=>START.map(([k,name,monate,y,motor],i)=>({id:`plan-${q}-${k}`,art:'plan',quad:q,name,monate,yamaha:q==='mt'&&motor?'mt-'+k:y,platz:i})))].map(x=>({...x,geaendert:x.id.endsWith('-kette')?'2026-12-29T00:00:00.000Z':'2026-01-01T00:00:00.000Z'}));
+const START=[['oel','Ölwechsel',12,'oel',1],['filter','Ölfilter',12,'filter',1],['kette','Kette reinigen und schmieren',0,''],['satz','Kettensatz wechseln',0,''],['kerze','Zündkerzen wechseln',0,'kerze',1],['luft','Luftfilter reinigen',6,'',1],['bremsen','Bremsen prüfen',6,'gelenke'],['fett','Fahrwerk abschmieren',6,'gelenke'],['bremsfl','Bremsflüssigkeit',24,'bremsfl'],['kuehl','Kühlflüssigkeit',24,'kuehl',1],['schlauch','Bremsschläuche',48,'schlauch'],['tuev','TÜV',24,'']];
+// Auf Ratuns Wunsch heraus. Ihre Einträge bleiben, die Frist selbst taucht nie wieder auf, auch nicht aus einer alten Sicherung
+const WEG={kette:'Kette reinigen und schmieren',bremsen:'Bremsen prüfen',schlauch:'Bremsschläuche'};
+const grund=()=>[{id:'quad-r7',art:'quad',quad:'r7',name:'Raptor 700',farbe:'#ff3b3b'},{id:'quad-mt',art:'quad',quad:'mt',name:'Raptor MT-07',farbe:'#dce04a'},...['r7','mt'].flatMap(q=>START.filter(([k])=>!WEG[k]).map(([k,name,monate,y,motor],i)=>({id:`plan-${q}-${k}`,art:'plan',quad:q,name,monate,yamaha:q==='mt'&&motor?'mt-'+k:y,platz:i})))].map(x=>({...x,geaendert:'2026-01-01T00:00:00.000Z'}));
 async function lade(){const a=await lager('readonly',d=>d.getAll());M.clear();for(const x of[...grund(),...a])if(!(M.get(x.id)?.geaendert>x.geaendert))M.set(x.id,x)}
-const sichere=x=>nach(async()=>{const id=x.id||`${x.art}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`;x={...x,id,geaendert:stempel(id)};await lager('readwrite',(d,g)=>{d.put(x,id);g.put(true,'offen')});zahl++;M.set(id,x);danach();return x});
+const schreibe=async x=>{const id=x.id||`${x.art}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`;x={...x,id,geaendert:stempel(id)};await lager('readwrite',(d,g)=>{d.put(x,id);g.put(true,'offen')});zahl++;M.set(id,x);danach();return x},sichere=x=>nach(()=>schreibe(x));
+// Ändert nur einzelne Felder und nimmt dafür den Stand, der beim Schreiben gilt. Zwei schnelle Änderungen an derselben Raptor überschreiben sich so nicht. undefined nimmt das Feld weg
+const aendere=(id,teil)=>nach(()=>{const x={...M.get(id),...teil};for(const k in x)if(x[k]===undefined)delete x[k];return schreibe(x)});
 const weg=x=>sichere({id:x.id,art:x.art,quad:x.quad,geloescht:true});
-const alle=(art,quad)=>[...M.values()].filter(x=>x.art===art&&!x.geloescht&&(!quad||x.quad===quad)),hol=id=>{const x=M.get(id);return x?.geloescht?undefined:x};
+const raus=x=>x.art==='plan'&&!!WEG[x.id.replace(/^plan-(r7|mt)-/,'')],alle=(art,quad)=>[...M.values()].filter(x=>x.art===art&&!x.geloescht&&!raus(x)&&(!quad||x.quad===quad)),hol=id=>{const x=M.get(id);return!x||x.geloescht||raus(x)?undefined:x};
 // Der Gemini-Schlüssel und die zuletzt gewählte Raptor bleiben nur auf diesem Gerät und kommen nie in die Sicherung
 const geraet=(k,v)=>v===undefined?lager('readonly',(d,g)=>g.get(k)):lager('readwrite',(d,g)=>g.put(v,k));
 const sicherung=()=>JSON.stringify({app:'raptor',version:1,am:jetzt(),daten:[...M.values()]});
@@ -26,7 +30,7 @@ const ersetze=j=>nach(async()=>{const n=new Map(j.daten.map(x=>[x.id,x])),g0=new
 // Vom anderen Gerät: je Datensatz gewinnt die jüngere Fassung, auch eine Löschung. Liefert, wie viele neu sind
 const misch=l=>nach(async()=>{const n=l.filter(x=>typeof x.geaendert==='string'&&(!M.has(x.id)||x.geaendert>M.get(x.id).geaendert));if(n.length){await lager('readwrite',d=>{for(const x of n)d.put(x,x.id)});for(const x of n)M.set(x.id,x)}return n.length});
 const gespeichert=()=>lager('readonly',d=>d.getAll()),fertig=z=>nach(async()=>{if(z!==zahl)return false;await lager('readwrite',(d,g)=>g.put(false,'offen'));return true});
-return{lade,sichere,weg,alle,hol,geraet,sicherung,pruefe,ersetze,misch,gespeichert,fertig,zahl:()=>zahl,horche:f=>danach=f}})();
+return{WEG,lade,sichere,aendere,weg,alle,hol,geraet,sicherung,pruefe,ersetze,misch,gespeichert,fertig,zahl:()=>zahl,horche:f=>danach=f}})();
 // Fällig am: letzter Tag plus Monate. Aus dem 31. wird im kürzeren Monat der letzte Tag
 function plus(tag,monate){const[j,m,t]=tag.split('-').map(Number),z=new Date(Date.UTC(j,m-1+monate,1)),l=new Date(Date.UTC(z.getUTCFullYear(),z.getUTCMonth()+1,0)).getUTCDate();z.setUTCDate(Math.min(t,l));return z.toISOString().slice(0,10)}
 const tage=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);

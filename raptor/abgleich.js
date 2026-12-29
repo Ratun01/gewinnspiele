@@ -23,6 +23,14 @@ async function verbinde(token,passwort){let u=null;if(UMZUG.ist(token)){u=await 
 // Für ein neues Symbol oder Handy. Vorher muss alles oben sein, sonst ginge Eingetragenes mit dem alten Symbol verloren
 async function umzug(){await lauf();if(await DB.geraet('offen'))throw new Fehler('offen',problem||'Der Abgleich läuft noch. Bitte gleich noch einmal.');return UMZUG.packe('raptor',Z.key,JSON.parse((await lies(Z.token,'kopf.json')).text),{token:Z.token,gemini:await DB.geraet('gemini')||''})}
 
+// Fotos und Fahrzeugschein: je Bild eine verschlüsselte Datei. Der Datensatz der Raptor nennt nur die Prüfsumme. Hoch geht das Bild vor dem Datensatz, sonst suchte das andere Gerät etwas, das es noch nicht gibt
+async function gesucht(){const l=[];for(const q of['r7','mt']){const x=DB.hol('quad-'+q);if(x?.foto)l.push(['foto-'+q,x.foto]);if(x?.schein){l.push(['schein-'+q,x.schein]);const v=await DB.geraet('schein-'+q);if(v?.marke===x.schein)JSON.parse(D.decode(v.daten)).seiten.forEach((s,i)=>l.push([`seite-${q}-${i}`,s.m]))}}return l}
+const entferne=async n=>{if(n.length)await DB.geraet('bildweg',[...new Set([...(await DB.geraet('bildweg')||[]),...n])])};
+async function bilderhoch(){const l=await gesucht(),hoch=[],weg=(await DB.geraet('bildweg')||[]).filter(n=>!l.some(x=>x[0]===n));for(const[n,m]of l){const a=await DB.geraet(n);if(a?.marke===m&&!a.oben)hoch.push([n,a])}if(!hoch.length&&!weg.length)return;const da=await liste(Z.token,'raptor');
+ for(const[n,a]of hoch){const p=`raptor/${n}.enc`;await schreib(Z.token,p,await zu(Z.key,p,{daten:zuB64(a.daten)}),da.get(n+'.enc'));const jetzt=await DB.geraet(n);if(jetzt?.marke===a.marke)await DB.geraet(n,{...a,oben:true})}
+ for(const n of weg)if(da.has(n+'.enc'))await ruf(Z.token,`raptor/${n}.enc`,{method:'DELETE',body:JSON.stringify({message:'Aktualisierung',sha:da.get(n+'.enc')})});await DB.geraet('bildweg',[])}
+async function bilderrunter(){let neu=0;for(let runde=0;runde<2;runde++)for(const[n,m]of await gesucht()){if((await DB.geraet(n))?.marke===m)continue;const p=`raptor/${n}.enc`;let x;try{x=vonB64((await auf(Z.key,p,(await lies(Z.token,p)).text)).daten)}catch(e){if(e.art==='fehlt')continue;throw e}if(await marke(x)===m){await DB.geraet(n,{marke:m,daten:x.buffer,oben:true});neu++}}return neu}
+
 async function daten(){let neu=0;for(let v=0;;v++){if(v>5)throw new Fehler('konflikt','Das andere Gerät speichert gerade. Der Abgleich läuft gleich noch einmal.');
   const da=(await liste(Z.token,'raptor')).get('daten.enc');let sha=da;
   if(da&&da!==await DB.geraet('sha')){const f=await lies(Z.token,DATEN);sha=f.sha;neu+=await DB.misch(DB.pruefe(JSON.stringify(await auf(Z.key,DATEN,f.text))).daten);await DB.geraet('sha',sha)}
@@ -43,6 +51,6 @@ async function buch(){const da=await liste(Z.token,ORDNER),kopf=ORDNER+'/buch.en
  await DB.geraet('buch',{sha:f.sha,json:n.json,bilder:n.bilder});await horcher.buch()}
 
 // Ein Durchlauf nach dem anderen. Kommt währenddessen eine Änderung, läuft er danach noch einmal
-function lauf(){if(!Z)return Promise.resolve(false);if(laeuft){nochmal=true;return laeuft}return laeuft=(async()=>{try{let f;do{nochmal=false;f=null;try{const n=await daten();if(n)horcher.neu(n)}catch(e){f=e}}while(nochmal);if(f)throw f;zuletzt=new Date();problem='';if(Date.now()-buchzeit>6e5){await buch();buchzeit=Date.now()}return true}catch(e){problem=e.name==='OperationError'?'Die Daten lassen sich mit diesem Passwort nicht öffnen.':e.message||'Der Abgleich hat nicht geklappt.';return false}finally{laeuft=null;horcher.stand()}})()}
+function lauf(){if(!Z)return Promise.resolve(false);if(laeuft){nochmal=true;return laeuft}return laeuft=(async()=>{try{let f;do{nochmal=false;f=null;try{let bf=null;try{await bilderhoch()}catch(e){bf=e}const n=await daten()+await bilderrunter();if(n)horcher.neu(n);if(bf)throw bf}catch(e){f=e}}while(nochmal);if(f)throw f;zuletzt=new Date();problem='';if(Date.now()-buchzeit>6e5){await buch();buchzeit=Date.now()}return true}catch(e){problem=e.name==='OperationError'?'Die Daten lassen sich mit diesem Passwort nicht öffnen.':e.message||'Der Abgleich hat nicht geklappt.';return false}finally{laeuft=null;horcher.stand()}})()}
 let uhr;const bald=()=>{clearTimeout(uhr);uhr=setTimeout(lauf,900)};
-return{start,verbinde,umzug,lauf,bald,horcher,Fehler,verbunden:()=>!!Z,stand:()=>!Z?'':problem||(zuletzt?`Abgeglichen um ${zuletzt.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr`:'Wird abgeglichen …'),fehler:()=>problem,pause:n=>ruhe=n}})();
+return{entferne,start,verbinde,umzug,lauf,bald,horcher,Fehler,verbunden:()=>!!Z,stand:()=>!Z?'':problem||(zuletzt?`Abgeglichen um ${zuletzt.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr`:'Wird abgeglichen …'),fehler:()=>problem,pause:n=>ruhe=n}})();
