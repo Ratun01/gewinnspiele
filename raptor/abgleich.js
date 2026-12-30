@@ -40,7 +40,7 @@ async function daten(){let neu=0;for(let v=0;;v++){if(v>5)throw new Fehler('konf
 
 // Das Handbuch: der PC schickt nur, was sich geändert hat, das Verzeichnis zuletzt. Das Handy holt nur, was ihm fehlt
 async function buch(){const da=await liste(Z.token,ORDNER),kopf=ORDNER+'/buch.enc',hat=da.get('buch.enc');
- if(BUCH.lokal){const json=await(await fetch('buch/buch.json')).json(),b={},roh={};for(const n of Object.keys(json.bilder)){roh[n]=await(await fetch(`buch/${n}.jpg`)).arrayBuffer();b[n]=await marke(roh[n])}
+ if(BUCH.lokal){const json=await(await fetch('buch/buch.json')).json(),b={},roh={};for(const n of[...Object.keys(json.bilder),...Object.keys(json.dekore||{}).map(k=>'dekor-'+k)]){roh[n]=await(await fetch(`buch/${n}.${n.startsWith('dekor-')?'bin':'jpg'}`)).arrayBuffer();b[n]=await marke(roh[n])}
   const m=await marke(T.encode(JSON.stringify([json,b]))),alt=await DB.geraet('buchhoch');if(hat&&alt?.sha===hat&&alt.marke===m)return;
   let fern={};if(hat)fern=(await auf(Z.key,kopf,(await lies(Z.token,kopf)).text)).bilder;const los=Object.keys(b).filter(n=>fern[n]!==b[n]||!da.has(n+'.enc'));let i=0;
   for(const n of los){horcher.fortschritt(`Handbuch wird verschlüsselt hochgeladen: ${++i} von ${los.length}`);const p=`${ORDNER}/${n}.enc`;await schreib(Z.token,p,await zu(Z.key,p,{daten:zuB64(roh[n])}),da.get(n+'.enc'));await warte(ruhe)}
