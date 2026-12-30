@@ -1,7 +1,7 @@
 // Setzt die Raptor aus Einzelteilen zusammen (Lack, Dekor, Felgen, Reifen, Nerfbars, Tieferlegung). Die Ebenen stecken gepackt in teile.bin, gebaut mit bau/teile.mjs
 'use strict';
 const RAPTOR=(()=>{
-const FASSUNG='4',X0=326,Y0=210,B=784,H=526,LACK=['kvorn','khinten'],TEILE=[...LACK,'haube','deckel','sitz','rahmen','lenker'],CM=10/2.38,ZOLL=5.2;
+const FASSUNG='5',X0=326,Y0=210,B=784,H=526,LACK=['kvorn','khinten'],TEILE=[...LACK,'haube','deckel','sitz','rahmen','lenker'],CM=10/2.38,ZOLL=5.2;
 // Beim Antippen einer Felge kommen Größe und Profil automatisch mit, danach frei umstellbar
 const FELGE={serie:{groesse:'original',reifen:'gelaende'},dwt:{groesse:'original',reifen:'gelaende'},vbw:{groesse:'18',reifen:'strasse'},ss:{groesse:'18',reifen:'strasse'}};
 // Größe: Reifen vorne und hinten außen in Zoll, dazu die Felgen
@@ -11,7 +11,7 @@ const DEKOR={ohne:'Ohne',streifen:'Streifen',splitter:'Splitter',riss:'Riss',lin
 // Ratuns zwei eigene Dekore. Sie sind privat: Ihre Bilder liegen verschlüsselt beim Handbuch und nie bei der App. Grund immer schwarz, einstellbar sind Grau und Akzent. Nur fürs Facelift geschnitten
 const EIGENE={r700:'700R',mt07:'MT07'},eigene=()=>Object.keys(EIGENE).filter(k=>BUCH.dekore.includes(k)),eigen=k=>k.modell==='facelift'&&eigene().includes(k.dekor);
 const LICHT={original:'Original',eigen:'LED lang',led:'LED kurz',dreieck:'LED Dreieck'},POLSTER={serie:'Serie',waben:'Waben',wabenlang:'Waben lang',karo:'Karo'};
-const voll=(b={},farbe)=>({modell:'facelift',felge:'serie',groesse:'original',reifen:'gelaende',tief:0,nerf:'original',licht:'eigen',polster:'serie',dekor:'ohne',d1:'#ffffff',d2:'#111214',...b,farben:{kvorn:b.farben?.seite||farbe,khinten:farbe,...STD,...b.farben}});
+const voll=(b={},farbe)=>({modell:'facelift',felge:'serie',groesse:'original',reifen:'gelaende',tief:0,nerf:'original',licht:b.modell==='alt'?'original':'eigen',polster:'serie',dekor:'ohne',d1:'#ffffff',d2:'#111214',...b,farben:{kvorn:b.farben?.seite||farbe,khinten:farbe,...STD,...b.farben}});
 
 let V=null,holt=null;const M=new Map(),geholt={};
 // Ein Paket ist Verzeichnis plus Bilder, siehe bau/teile.mjs
@@ -38,7 +38,7 @@ const FLAECHE={facelift:{haube:6.3,deckel:6.4,sitz:27.2,rahmen:10.3,lenker:.6,oh
 function akzent(b,farbe){const k=voll(b,farbe),F=FLAECHE[k.modell]||FLAECHE.facelift,eig=eigen(k),[v,h,d1,d2]=eig?[0,0,0,0]:F[k.dekor]||F.ohne,[grau,ak]=eig?FLAECHE.eigen[k.dekor]:[0,0],[rohr,netz]=FLAECHE.nerf[k.nerf]||[0,0],[felge,ring]=FLAECHE.felge[k.felge]||[0,0],f=k.farben,G=[];
  for(const[x,n]of[[f.kvorn,v],[f.khinten,h],[k.d1,d1],[k.d2,d2],[f['akzent_'+k.dekor],ak],[f['grau_'+k.dekor],grau],[f.haube,eig?0:F.haube],[f.deckel,eig?0:F.deckel],[f.sitz,F.sitz],[f.rahmen,eig?2.6:F.rahmen],[f.lenker,F.lenker],[f.naht,FLAECHE.naht[k.polster]],[f.rohr,rohr],[f.netz,netz],[f.felge,felge],[f.ring,ring]]){if(!n||!/^#[0-9a-f]{6}$/i.test(x))continue;const a=rgb(x);if(Math.max(...a)-Math.min(...a)<56)continue;const[ton]=zuHsv(x),g=G.find(g=>Math.abs((g.ton-ton+540)%360-180)<16);if(!g)G.push({ton,n,x,best:n});else{g.n+=n;if(n>g.best){g.best=n;g.x=x}}}
  return G.sort((a,b)=>b.n-a.n)[0]?.x||f.kvorn}
-async function male(b,farbe,weite=2,kasten=[X0,Y0,B,H]){await lade();const k=voll(b,farbe),eig=eigen(k)&&await ladeeigen(k.dekor),mo='r-'+k.modell,ko=eig?'d-'+k.dekor:mo,po=k.polster!=='serie'&&'z-'+k.polster,li=k.modell==='facelift'&&`l-${k.licht}_licht`,ne='n-'+k.nerf,fe='f-'+k.felge,[vorn,hinten,fv,fh]=GROESSE[k.groesse],rei=g=>`w-${k.reifen}${g}_licht`;
+async function male(b,farbe,weite=2,kasten=[X0,Y0,B,H]){await lade();const k=voll(b,farbe),eig=eigen(k)&&await ladeeigen(k.dekor),mo='r-'+k.modell,ko=eig?'d-'+k.dekor:mo,po=k.polster!=='serie'&&'z-'+k.polster,li=`l-${k.modell==='alt'?'alt-':''}${k.licht}_licht`,ne='n-'+k.nerf,fe='f-'+k.felge,[vorn,hinten,fv,fh]=GROESSE[k.groesse],rei=g=>`w-${k.reifen}${g}_licht`;
  const L={},alle=['s-schwinge_licht',ko+'_licht',li,...(po?[po+'_licht',po+'_naht']:[]),ne+'_licht',rei(vorn),rei(hinten),fe+'_licht',fe+'_text',...[...TEILE,'grau','hell','akzent'].map(t=>ko+'_'+t),ne+'_rohr',ne+'_netz',fe+'_felge',fe+'_ring'];await Promise.all(alle.map(async n=>L[n]=await ebene(n)));
  const neu=()=>{const c=document.createElement('canvas');c.width=Math.round(kasten[2]*weite);c.height=Math.round(kasten[3]*weite);return c.getContext('2d')},z=neu(),grund=c=>c.setTransform(weite,0,0,weite,-kasten[0]*weite,-kasten[1]*weite);
  // hilf ist so groß wie eine Ebene, damit das Einfärben unabhängig vom Ausschnitt bleibt
