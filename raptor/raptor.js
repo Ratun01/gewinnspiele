@@ -28,6 +28,11 @@ function muster(art,modell){const l=LINIE[modell],o=[],form=(P,x,y,w)=>{const c=
  return o}
 
 // Zeichnet auf ein eigenes Bild. weite: Bildpunkte je Einheit, kasten: Ausschnitt [x,y,b,h]
+// Akzentfarbe: die kräftige Farbe, von der auf der Zeichnung am meisten zu sehen ist. Schwarz, Weiß und Grau zählen nicht. Flächen in Promille des Bildes, gemessen mit bau/flaechen.mjs
+const FLAECHE={facelift:{haube:6.3,deckel:6.2,sitz:27.1,rahmen:11.5,ohne:[20.4,14.5,0,0],streifen:[11.3,8,12.5,3.2],splitter:[7.6,7.1,10.8,9.6],riss:[14,8.4,9.3,3.4],linien:[11.6,8.8,9.6,4.9]},alt:{haube:12,deckel:5.2,sitz:27,rahmen:11.3,ohne:[29.3,14.3,0,0],streifen:[18.6,7.2,13.9,3.9],splitter:[10.8,7,14.5,11.5],riss:[19.4,10,10.1,4.2],linien:[16.6,8.8,12.4,6.1]},nerf:{original:[0,0],artrax:[11.7,5.3]},felge:{serie:[29.6,0],dwt:[14,14],vbw:[33.8,0],ss:[27.5,0]}};
+function akzent(b,farbe){const k=voll(b,farbe),F=FLAECHE[k.modell]||FLAECHE.facelift,[v,h,d1,d2]=F[k.dekor]||F.ohne,[rohr,netz]=FLAECHE.nerf[k.nerf]||[0,0],[felge,ring]=FLAECHE.felge[k.felge]||[0,0],f=k.farben,G=[];
+ for(const[x,n]of[[f.kvorn,v],[f.khinten,h],[k.d1,d1],[k.d2,d2],[f.haube,F.haube],[f.deckel,F.deckel],[f.sitz,F.sitz],[f.rahmen,F.rahmen],[f.rohr,rohr],[f.netz,netz],[f.felge,felge],[f.ring,ring]]){if(!n||!/^#[0-9a-f]{6}$/i.test(x))continue;const a=rgb(x);if(Math.max(...a)-Math.min(...a)<56)continue;const[ton]=zuHsv(x),g=G.find(g=>Math.abs((g.ton-ton+540)%360-180)<16);if(!g)G.push({ton,n,x,best:n});else{g.n+=n;if(n>g.best){g.best=n;g.x=x}}}
+ return G.sort((a,b)=>b.n-a.n)[0]?.x||f.kvorn}
 async function male(b,farbe,weite=2,kasten=[X0,Y0,B,H]){await lade();const k=voll(b,farbe),mo='r-'+k.modell,ne='n-'+k.nerf,fe='f-'+k.felge,[vorn,hinten,fv,fh]=GROESSE[k.groesse],rei=g=>`w-${k.reifen}${g}_licht`;
  const L={},alle=['s-schwinge_licht',mo+'_licht',ne+'_licht',rei(vorn),rei(hinten),fe+'_licht',fe+'_text',...[...LACK,'haube','deckel','sitz','rahmen'].map(t=>mo+'_'+t),...(k.dekor!=='ohne'?LACK.map(t=>`${mo}_${t}_d`):[]),ne+'_rohr',ne+'_netz',fe+'_felge',fe+'_ring'];await Promise.all(alle.map(async n=>L[n]=await ebene(n)));
  const neu=()=>{const c=document.createElement('canvas');c.width=Math.round(kasten[2]*weite);c.height=Math.round(kasten[3]*weite);return c.getContext('2d')},z=neu(),grund=c=>c.setTransform(weite,0,0,weite,-kasten[0]*weite,-kasten[1]*weite);
@@ -45,4 +50,4 @@ async function male(b,farbe,weite=2,kasten=[X0,Y0,B,H]){await lade();const k=vol
 // Das fertige Bild der Startseite liegt im Gerätespeicher und steht beim nächsten Öffnen sofort da
 const url={};async function bild(q){const x=quad(q),m=JSON.stringify([FASSUNG,2,x.farbe,x.bau||{}]);if(url[q]?.m===m)return false;let a=await DB.geraet('raptorbild-'+q);if(a?.marke!==m){const c=await male(x.bau,x.farbe),l=await new Promise(ok=>c.toBlob(ok,'image/png'));a={marke:m,daten:await l.arrayBuffer()};DB.geraet('raptorbild-'+q,a).catch(()=>{})}
  const alt=url[q]?.u;url[q]={m,u:URL.createObjectURL(new Blob([a.daten],{type:'image/png'}))};if(alt)setTimeout(()=>URL.revokeObjectURL(alt),4000);return true}
-return{male,bild,lade,voll,url:q=>url[q]?.u||'',FELGE,GROESSE,DEKOR,STD}})();
+return{male,bild,lade,voll,akzent,url:q=>url[q]?.u||'',FELGE,GROESSE,DEKOR,STD}})();
