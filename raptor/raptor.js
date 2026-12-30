@@ -1,7 +1,7 @@
 // Setzt die Raptor aus Einzelteilen zusammen (Lack, Dekor, Felgen, Reifen, Nerfbars, Tieferlegung). Die Ebenen stecken gepackt in teile.bin, gebaut mit bau/teile.mjs
 'use strict';
 const RAPTOR=(()=>{
-const FASSUNG='3',X0=326,Y0=210,B=784,H=526,LACK=['kvorn','khinten'],TEILE=[...LACK,'haube','deckel','sitz','rahmen','lenker'],CM=10/2.38,ZOLL=5.2;
+const FASSUNG='4',X0=326,Y0=210,B=784,H=526,LACK=['kvorn','khinten'],TEILE=[...LACK,'haube','deckel','sitz','rahmen','lenker'],CM=10/2.38,ZOLL=5.2;
 // Beim Antippen einer Felge kommen Größe und Profil automatisch mit, danach frei umstellbar
 const FELGE={serie:{groesse:'original',reifen:'gelaende'},dwt:{groesse:'original',reifen:'gelaende'},vbw:{groesse:'18',reifen:'strasse'},ss:{groesse:'18',reifen:'strasse'}};
 // Größe: Reifen vorne und hinten außen in Zoll, dazu die Felgen
@@ -11,8 +11,6 @@ const DEKOR={ohne:'Ohne',streifen:'Streifen',splitter:'Splitter',riss:'Riss',lin
 // Ratuns zwei eigene Dekore. Sie sind privat: Ihre Bilder liegen verschlüsselt beim Handbuch und nie bei der App. Grund immer schwarz, einstellbar sind Grau und Akzent. Nur fürs Facelift geschnitten
 const EIGENE={r700:'700R',mt07:'MT07'},eigene=()=>Object.keys(EIGENE).filter(k=>BUCH.dekore.includes(k)),eigen=k=>k.modell==='facelift'&&eigene().includes(k.dekor);
 const LICHT={original:'Original',eigen:'LED lang',led:'LED kurz',dreieck:'LED Dreieck'},POLSTER={serie:'Serie',waben:'Waben',wabenlang:'Waben lang',karo:'Karo'};
-// Yamaha-Zeichen und R auf dem Sitz. Für eine offizielle App hier auf false stellen und z-logo_naht aus teile.mjs nehmen
-const LOGOS=true;
 const voll=(b={},farbe)=>({modell:'facelift',felge:'serie',groesse:'original',reifen:'gelaende',tief:0,nerf:'original',licht:'eigen',polster:'serie',dekor:'ohne',d1:'#ffffff',d2:'#111214',...b,farben:{kvorn:b.farben?.seite||farbe,khinten:farbe,...STD,...b.farben}});
 
 let V=null,holt=null;const M=new Map(),geholt={};
@@ -36,12 +34,12 @@ function muster(art,modell){const l=LINIE[modell],o=[],form=(P,x,y,w)=>{const c=
 
 // Zeichnet auf ein eigenes Bild. weite: Bildpunkte je Einheit, kasten: Ausschnitt [x,y,b,h]
 // Akzentfarbe: die kräftige Farbe, von der auf der Zeichnung am meisten zu sehen ist. Schwarz, Weiß und Grau zählen nicht. Flächen in Promille des Bildes, gemessen mit bau/flaechen.mjs
-const FLAECHE={facelift:{haube:6.3,deckel:6.4,sitz:27.2,rahmen:10.3,lenker:.6,ohne:[21.9,14.6,0,0],streifen:[12.7,8.2,12.5,3.2],splitter:[8.4,7.2,10.9,10.2],riss:[14.8,8.5,9.9,3.4],linien:[12.4,9,10.1,5.1]},alt:{haube:12.2,deckel:6,sitz:27.2,rahmen:11.2,lenker:.6,ohne:[29.2,14.5,0,0],streifen:[18.6,7.4,13.9,3.9],splitter:[10.9,7.2,14.4,11.5],riss:[19.3,10.2,10.1,4.2],linien:[16.6,8.9,12.3,6.1]},eigen:{r700:[12.3,5.5],mt07:[11.9,5.2]},naht:{serie:0,waben:1.6,wabenlang:1.4,karo:1.4},nerf:{original:[0,0],artrax:[11.7,5.2]},felge:{serie:[29.6,0],dwt:[14,14],vbw:[33.8,0],ss:[27.5,0]}};
+const FLAECHE={facelift:{haube:6.3,deckel:6.4,sitz:27.2,rahmen:10.3,lenker:.6,ohne:[21.9,14.6,0,0],streifen:[12.7,8.2,12.5,3.2],splitter:[8.4,7.2,10.9,10.2],riss:[14.8,8.5,9.9,3.4],linien:[12.4,9,10.1,5.1]},alt:{haube:12.2,deckel:6,sitz:27.2,rahmen:11.2,lenker:.6,ohne:[29.2,14.5,0,0],streifen:[18.6,7.4,13.9,3.9],splitter:[10.9,7.2,14.4,11.5],riss:[19.3,10.2,10.1,4.2],linien:[16.6,8.9,12.3,6.1]},eigen:{r700:[12.3,5.5],mt07:[11.9,5.2]},naht:{serie:0,waben:1.9,wabenlang:1.8,karo:1.8},nerf:{original:[0,0],artrax:[11.7,5.2]},felge:{serie:[29.6,0],dwt:[14,14],vbw:[33.8,0],ss:[27.5,0]}};
 function akzent(b,farbe){const k=voll(b,farbe),F=FLAECHE[k.modell]||FLAECHE.facelift,eig=eigen(k),[v,h,d1,d2]=eig?[0,0,0,0]:F[k.dekor]||F.ohne,[grau,ak]=eig?FLAECHE.eigen[k.dekor]:[0,0],[rohr,netz]=FLAECHE.nerf[k.nerf]||[0,0],[felge,ring]=FLAECHE.felge[k.felge]||[0,0],f=k.farben,G=[];
  for(const[x,n]of[[f.kvorn,v],[f.khinten,h],[k.d1,d1],[k.d2,d2],[f['akzent_'+k.dekor],ak],[f['grau_'+k.dekor],grau],[f.haube,eig?0:F.haube],[f.deckel,eig?0:F.deckel],[f.sitz,F.sitz],[f.rahmen,eig?2.6:F.rahmen],[f.lenker,F.lenker],[f.naht,FLAECHE.naht[k.polster]],[f.rohr,rohr],[f.netz,netz],[f.felge,felge],[f.ring,ring]]){if(!n||!/^#[0-9a-f]{6}$/i.test(x))continue;const a=rgb(x);if(Math.max(...a)-Math.min(...a)<56)continue;const[ton]=zuHsv(x),g=G.find(g=>Math.abs((g.ton-ton+540)%360-180)<16);if(!g)G.push({ton,n,x,best:n});else{g.n+=n;if(n>g.best){g.best=n;g.x=x}}}
  return G.sort((a,b)=>b.n-a.n)[0]?.x||f.kvorn}
 async function male(b,farbe,weite=2,kasten=[X0,Y0,B,H]){await lade();const k=voll(b,farbe),eig=eigen(k)&&await ladeeigen(k.dekor),mo='r-'+k.modell,ko=eig?'d-'+k.dekor:mo,po=k.polster!=='serie'&&'z-'+k.polster,li=k.modell==='facelift'&&`l-${k.licht}_licht`,ne='n-'+k.nerf,fe='f-'+k.felge,[vorn,hinten,fv,fh]=GROESSE[k.groesse],rei=g=>`w-${k.reifen}${g}_licht`;
- const L={},alle=['s-schwinge_licht',ko+'_licht',li,...(po?[po+'_licht',po+'_naht','z-logo_naht']:[]),ne+'_licht',rei(vorn),rei(hinten),fe+'_licht',fe+'_text',...[...TEILE,'grau','hell','akzent'].map(t=>ko+'_'+t),ne+'_rohr',ne+'_netz',fe+'_felge',fe+'_ring'];await Promise.all(alle.map(async n=>L[n]=await ebene(n)));
+ const L={},alle=['s-schwinge_licht',ko+'_licht',li,...(po?[po+'_licht',po+'_naht']:[]),ne+'_licht',rei(vorn),rei(hinten),fe+'_licht',fe+'_text',...[...TEILE,'grau','hell','akzent'].map(t=>ko+'_'+t),ne+'_rohr',ne+'_netz',fe+'_felge',fe+'_ring'];await Promise.all(alle.map(async n=>L[n]=await ebene(n)));
  const neu=()=>{const c=document.createElement('canvas');c.width=Math.round(kasten[2]*weite);c.height=Math.round(kasten[3]*weite);return c.getContext('2d')},z=neu(),grund=c=>c.setTransform(weite,0,0,weite,-kasten[0]*weite,-kasten[1]*weite);
  // hilf ist so groß wie eine Ebene, damit das Einfärben unabhängig vom Ausschnitt bleibt
  const h=document.createElement('canvas'),hx=h.getContext('2d'),leg=(c,l)=>l&&c.drawImage(l.c,l.x,l.y,l.c.width/2,l.c.height/2);
@@ -51,7 +49,7 @@ async function male(b,farbe,weite=2,kasten=[X0,Y0,B,H]){await lade();const k=vol
  grund(z);z.transform(1,s,0,1,0,yh-s*446);for(const t of TEILE)teil(ko+'_'+t,k.farben[t]);
  if(eig){const g=k.farben['grau_'+k.dekor];teil(ko+'_grau',g);teil(ko+'_hell',hex(rgb(g).map(v=>v*89/48)));teil(ko+'_akzent',k.farben['akzent_'+k.dekor])}
  else if(DEKOR[k.dekor]&&k.dekor!=='ohne'){const P=muster(k.dekor,k.modell);for(const t of LACK){const l=L[`${mo}_${t}`];h.width=l.c.width;h.height=l.c.height;for(const[p,f,w,x=0,y=0,spitz]of P){hx.setTransform(2,0,0,2,(x-l.x)*2,(y-l.y)*2);const q=new Path2D(p);if(w){hx.strokeStyle=k['d'+f];hx.lineWidth=w;hx.lineJoin='miter';hx.miterLimit=4;hx.stroke(q)}else{hx.fillStyle=k['d'+f];hx.fill(q)}}hx.setTransform(1,0,0,1,0,0);hx.globalCompositeOperation='destination-in';hx.drawImage(l.c,0,0);z.drawImage(h,l.x,l.y,h.width/2,h.height/2)}}
- leg(z,L[ko+'_licht']);if(li)leg(z,L[li]);if(po){leg(z,L[po+'_licht']);teil(po+'_naht',k.farben.naht);if(LOGOS)teil('z-logo_naht',k.farben.naht)}teil(ne+'_netz',k.farben.netz);teil(ne+'_rohr',k.farben.rohr);leg(z,L[ne+'_licht']);
+ leg(z,L[ko+'_licht']);if(li)leg(z,L[li]);if(po){leg(z,L[po+'_licht']);teil(po+'_naht',k.farben.naht)}teil(ne+'_netz',k.farben.netz);teil(ne+'_rohr',k.farben.rohr);leg(z,L[ne+'_licht']);
  for(const[ab,gr,dy,x,y,ma,ra]of[[320,hinten,dh,446,621,fh/9,55],[720,vorn,dv,984,611,fv/10,62]]){z.save();grund(z);z.transform(1,0,0,1,0,dy);z.beginPath();z.rect(ab,Y0,400,540);z.clip();leg(z,L[rei(gr)]);z.beginPath();z.arc(x,y,ra*ma+1,0,7);z.strokeStyle='rgba(0,0,0,.45)';z.lineWidth=3;z.stroke();z.transform(ma,0,0,ma,x-ma*x,y-ma*y);teil(fe+'_felge',k.farben.felge);teil(fe+'_ring',k.farben.ring);leg(z,L[fe+'_licht']);leg(z,L[fe+'_text']);z.restore()}
  return z.canvas}
 
