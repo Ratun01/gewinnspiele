@@ -32,7 +32,7 @@ function wartungsseite(){const L=nachFrist(),o=offen==='verlauf'?offen:DB.hol(of
   el('button',{type:'button',class:'li walle'+(o==='verlauf'?' an':''),onclick:()=>gehe('wartung','verlauf')},el('span',{},el('b',{},'Alle Einträge')),el('div',{},E.length+' ›')))];
  if(!o)return zwei(l,[]);
  if(o==='verlauf')return zwei(l,[kopf('Alle Einträge',()=>gehe('wartung')),el('div',{class:'stapel roll'},E.map(e=>zeile(titel(e),[dat(e.tag),e.notiz].filter(Boolean).join(', '),km(e.km),()=>eintragen([e]))),!E.length&&el('p',{class:'mu'},'Hier steht später alles, was du gemacht hast.')),knopf('Eintragen',()=>eintragen(),{an:true})]);
- const s=stand(o),t=welche(o)==='tuev',ohne=t&&!o.bis,hin=B.yamaha[o.yamaha],[klein,zahl,einheit,mehr]=kopfwort(o,s),N=passendNm(o),e=s.e;
+ const s=stand(o),t=welche(o)==='tuev',ohne=t&&!o.bis,hin=rat(o),[klein,zahl,einheit,mehr]=kopfwort(o,s),N=passendNm(o),e=s.e;
  return zwei(l,[kopf(o.name,()=>gehe('wartung'),!ohne&&el('button',{type:'button',class:'rund klein','aria-label':t?'TÜV-Datum ändern':'Wartung ändern',onclick:()=>t?tuevform(o):planform(o)},ic('stift'))),
   el('div',{class:'wkopf '+s.art},symbol(o),klein&&el('i',{},klein),el('div',{class:'wg'+(typeof zahl==='number'?'':' wort2')},zahl,einheit&&el('small',{},einheit)),el('p',{},[...mehr,hin&&'Yamaha sagt: '+hin].filter(Boolean).map(x=>el('span',{},x)),typ()==='eigen'&&!o.monate&&!t&&el('button',{type:'button',class:'wlink',onclick:()=>planform(o)},'Abstand eintragen'))),
   el('button',{type:'button',class:'kn an erl',onclick:()=>t?tuevform(o,!ohne):erledigt(o)},el('b',{},ohne?'TÜV eintragen':gemacht(o)),el('small',{},ohne?'letzter TÜV oder gültig bis':t?'Monat der neuen Plakette eintragen':'heute oder an einem früheren Tag')),
