@@ -26,6 +26,7 @@ const weg=x=>sichere({id:x.id,art:x.art,quad:x.quad,geloescht:true});
 const raus=x=>x.art==='plan'&&!!WEG[x.id.replace(/^plan-(r7|mt|f[a-z0-9]+)-/,'')],alle=(art,quad)=>[...M.values()].filter(x=>x.art===art&&!x.geloescht&&!raus(x)&&(!quad||x.quad===quad)),hol=id=>{const x=M.get(id);return!x||x.geloescht||raus(x)?undefined:x};
 // Der Gemini-Schlüssel und die zuletzt gewählte Raptor bleiben nur auf diesem Gerät und kommen nie in die Sicherung
 const geraet=(k,v)=>v===undefined?lager('readonly',(d,g)=>g.get(k)):lager('readwrite',(d,g)=>g.put(v,k));
+const schluessel=()=>lager('readonly',(d,g)=>g.getAllKeys()),loesche=k=>lager('readwrite',(d,g)=>{g.delete(k)});
 const sicherung=()=>JSON.stringify({app:'raptor',version:1,am:jetzt(),daten:[...M.values()]});
 function pruefe(text){let j;try{j=JSON.parse(text)}catch{throw Error('Das ist keine Sicherung der Raptor-App.')}if(j?.app!=='raptor'||j.version!==1||!Array.isArray(j.daten)||!j.daten.every(x=>x&&typeof x.id==='string'&&['quad','plan','eintrag','teil','kreis','nuss'].includes(x.art)))throw Error('Das ist keine Sicherung der Raptor-App.');return j}
 // Sicherung laden: Sie gilt als neueste Fassung, sonst holte der nächste Abgleich den alten Stand zurück. Was nicht darin steht, ist danach gelöscht
@@ -34,7 +35,7 @@ const ersetze=j=>nach(async()=>{const n=new Map(j.daten.map(x=>[x.id,x])),g0=new
 const misch=l=>nach(async()=>{const n=l.filter(x=>typeof x.geaendert==='string'&&(!M.has(x.id)||x.geaendert>M.get(x.id).geaendert));if(n.length){await lager('readwrite',d=>{for(const x of n)d.put(x,x.id)});for(const x of n)M.set(x.id,neuname(x))}return n.length});
 const gespeichert=()=>lager('readonly',d=>d.getAll()),fertig=z=>nach(async()=>{if(z!==zahl)return false;await lager('readwrite',(d,g)=>g.put(false,'offen'));return true});
 const fort=art=>[...M.values()].filter(x=>x.art===art&&x.geloescht);
-return{WEG,START,fort,lade,sichere,aendere,weg,alle,hol,geraet,sicherung,pruefe,ersetze,misch,gespeichert,fertig,zahl:()=>zahl,horche:f=>danach=f}})();
+return{schluessel,loesche,WEG,START,fort,lade,sichere,aendere,weg,alle,hol,geraet,sicherung,pruefe,ersetze,misch,gespeichert,fertig,zahl:()=>zahl,horche:f=>danach=f}})();
 // Fällig am: letzter Tag plus Monate. Aus dem 31. wird im kürzeren Monat der letzte Tag
 function plus(tag,monate){const[j,m,t]=tag.split('-').map(Number),z=new Date(Date.UTC(j,m-1+monate,1)),l=new Date(Date.UTC(z.getUTCFullYear(),z.getUTCMonth()+1,0)).getUTCDate();z.setUTCDate(Math.min(t,l));return z.toISOString().slice(0,10)}
 const tage=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
